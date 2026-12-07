@@ -2,7 +2,7 @@
 
 Tableau de bord **mobile (iPhone)** pour comprendre sa consommation électrique, ce qu'elle coûte et comment faire des économies, à partir des données Téléinfo (TIC) du compteur Linky stockées dans InfluxDB 1.x.
 
-Un seul fichier : `index.html` (Chart.js chargé depuis un CDN).
+Un seul fichier : `index.html` (Chart.js 4.4.7, licence MIT, est intégré dans le fichier).
 
 ## Onglets
 
@@ -19,11 +19,14 @@ Un seul fichier : `index.html` (Chart.js chargé depuis un CDN).
 Dans l'onglet Économies, pour un véhicule électrique (km/an, consommation, courant de charge, rendement) :
 - le coût annuel et le coût aux 100 km de la recharge selon l'option tarifaire ;
 - la meilleure option tarifaire une fois la voiture comptée ;
-- un test nuit par nuit, à partir de vos pics de puissance pendant les heures creuses sur 30 jours, qui indique si l'abonnement tient la charge à 8, 10, 13 ou 16 A.
+- une recharge de nuit dans une fenêtre réglable (début, par défaut au début des heures creuses de nuit, et durée max, par défaut 5 h) : coût calculé selon la part réellement en heures creuses ;
+- un test nuit par nuit, sur la puissance de la maison pendant cette fenêtre (30 dernières nuits), qui indique si l'abonnement tient la charge à 8, 10, 13 ou 16 A.
+
+Pour rafraîchir, tirez la page vers le bas ou touchez ↻.
 
 ## Rapidité
 
-La page s'affiche immédiatement avec les dernières données gardées sur le téléphone (cache local). Elle ne redemande ensuite à InfluxDB que les dernières heures. Chart.js est inclus dans le dépôt (`vendor/`).
+La page s'affiche immédiatement avec les dernières données gardées sur le téléphone (cache local). Elle ne redemande ensuite à InfluxDB que les dernières heures.
 
 ## Message Safari « Cette connexion n'est pas sécurisée »
 
