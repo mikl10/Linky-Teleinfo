@@ -104,7 +104,7 @@ details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:"›";font-size:1.4rem;color:var(--mu);transform:rotate(90deg);transition:transform .2s}
 details.card[open]>summary::after{transform:rotate(-90deg)}
 details.card[open]>summary{margin-bottom:12px}
-pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;background:var(--bg);border-radius:10px;padding:10px;margin-top:10px}
+pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;background:var(--bg);border-radius:10px;padding:10px;margin-top:10px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;padding:6px calc(6px + var(--sar)) calc(6px + var(--sab)) calc(6px + var(--sal));background:rgba(17,20,24,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--bd)}
 .tabbar button{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--mu);font-size:.66rem;font-weight:600}
 .tabbar svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -268,6 +268,12 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
 
 <!-- ========== RÉGLAGES ========== -->
 <section class="view" id="v-set" hidden>
+  <div class="card">
+    <div class="h2">À propos de cette page</div>
+    <ul class="list" id="about"></ul>
+    <button class="btn" id="b-upd" style="width:100%;margin-top:10px">Vérifier s'il existe une version plus récente</button>
+    <div class="hint" id="upd-hint" style="margin-top:6px"></div>
+  </div>
   <div class="card form">
     <div class="h2">Contrat & prix</div>
     <div class="fg"><label>Option tarifaire</label><select id="f-type"><option value="AUTO">Auto (détectée depuis le compteur)</option><option value="BASE">Base</option><option value="HCHP">Heures pleines / creuses</option><option value="TEMPO">Tempo</option></select></div>
@@ -337,7 +343,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07d</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07e</div>
 </section>
 </main>
 
@@ -353,7 +359,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
 
 <script>
 "use strict";
-const APPV="2026-12-07d";
+const APPV="2026-12-07e";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -814,7 +820,21 @@ function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view=
 
 /* ================= Démarrage ================= */
 async function fullRefresh(){isoAt=0;D.peak=null;evPw=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();await refreshCore();if(view==="eco")await renderEco();toast("Actualisé");}
+function renderAbout(){const a=$("about");if(!a)return;a.innerHTML=`<li><span>Version</span><span><b class="ye">${APPV}</b></span></li>
+ <li><span>Adresse</span><span style="word-break:break-all">${location.origin+location.pathname}</span></li>
+ <li><span>Fichier du</span><span>${document.lastModified}</span></li>
+ <li><span>Graphiques</span><span>${window.Chart?"Chart.js "+Chart.version+" ✓":"<b class='rd'>non chargés</b>"}</span></li>`;}
+// compare la version affichée avec celle du fichier présent sur le serveur, et recharge si besoin
+async function checkUpdate(manual){const h=$("upd-hint");try{const r=await fetch(location.pathname+"?nocache="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/const APPV="([^"]+)"/.exec(t);
+ if(!m){if(manual)h.textContent="Impossible de lire la version du fichier sur le serveur.";return;}
+ if(m[1]!==APPV){if(manual)h.textContent="Nouvelle version "+m[1]+" trouvée, rechargement…";else toast("Nouvelle version "+m[1]+", rechargement…");setTimeout(()=>location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash),800);}
+ else if(manual)h.innerHTML=`<span class="gn">✓ Vous avez la dernière version présente sur le serveur (${APPV}).</span>`;}catch(e){if(manual)h.textContent="Vérification impossible : "+e.message;}}
+// copie compatible http (navigator.clipboard exige https)
+function copyText(t){try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>toast("Copié ✓"),()=>copyFallback(t));return;}}catch(e){}copyFallback(t);}
+function copyFallback(t){const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px";document.body.appendChild(ta);
+ ta.focus();ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();toast(ok?"Copié ✓":"Copie impossible : sélectionnez le texte à la main");}
 async function init(){
+ renderAbout();$("b-upd").onclick=()=>checkUpdate(true);setTimeout(()=>checkUpdate(false),3000);
  $("where").textContent="v"+APPV+" · "+location.host+location.pathname;
  renderGestes();fillForm();
  FORM.forEach(([id])=>$(id)&&$(id).addEventListener("change",onCfg));
@@ -833,7 +853,7 @@ async function init(){
   if(!go2){ptr.style.opacity=0;ptr.style.transform="translateY(-30px)";return;}ptr.classList.add("busy");ptr.style.transform="translateY(20px)";if(navigator.vibrate)navigator.vibrate(10);
   try{await fullRefresh();}finally{ptr.classList.remove("busy");ptr.style.opacity=0;ptr.style.transform="translateY(-30px)";}});
  $("b-test").onclick=testInflux;$("b-dethc").onclick=()=>detectHC(true);$("b-tarifs").onclick=fetchTarifs;$("b-raw").onclick=rawRead;
- $("b-copy").onclick=()=>{try{navigator.clipboard.writeText($("raw-pre").textContent);toast("Copié");}catch(e){}};
+ $("b-copy").onclick=()=>{const t=$("raw-pre").textContent;if(!t){toast("Touchez d'abord « Lire InfluxDB »");return;}copyText(t);};
  const h=(location.hash||"").slice(1);if(["home","hist","ana","eco","set"].includes(h))view=h;
  document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+view);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
  try{const sv=JSON.parse(localStorage.getItem("teleinfo_sub")||"null");if(sv){subscribedA=sv[0];subscribedVA=sv[1];}autoType=localStorage.getItem("teleinfo_autotype")||null;}catch(e){}
