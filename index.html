@@ -336,7 +336,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07c</div>
 </section>
 </main>
 
@@ -352,6 +352,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
 
 <script>
 "use strict";
+const APPV="2026-12-07c";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -422,7 +423,9 @@ function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async(
 let lastNetErr=null,lastOk=0,fieldSet=null;
 function ix(){const c={...DEF,...stored()};let url=(c.influxUrl||DEF.influxUrl).replace(/\/+$/,"");if(!/^https?:\/\//i.test(url))url="http://"+url;return{url,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
 const M=()=>ix().meas;
-async function rawQ(sql,timeout=20000){const s=ix();const p=new URLSearchParams({db:s.db,q:sql});if(s.user)p.set("u",s.user);if(s.pass)p.set("p",s.pass);
+let lastQErr=null;
+async function rawQ(sql,timeout=20000){const R=await rawQ0(sql,timeout);if(R.err)lastQErr={at:Date.now(),err:R.err,sql:sql.slice(0,120)};return R;}
+async function rawQ0(sql,timeout){const s=ix();const p=new URLSearchParams({db:s.db,q:sql});if(s.user)p.set("u",s.user);if(s.pass)p.set("p",s.pass);
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),timeout);
  try{const r=await fetch(s.url+"/query?"+p,{signal:ac.signal});const t=await r.text();if(!r.ok)return{err:"HTTP "+r.status+" "+t.slice(0,160),http:true};const j=JSON.parse(t);const e=j.error||(j.results&&j.results[0]&&j.results[0].error);if(e)return{err:e};return{ser:(j.results&&j.results[0]&&j.results[0].series)||[]};}
  catch(e){return{err:(e.name==="AbortError"?"délai dépassé":e.message),net:true};}finally{clearTimeout(tm);}}
@@ -790,7 +793,10 @@ async function updateHcv(){const c=cfg(),info=$("hcv-info"),step=hcvStep,n=1440/
  const diff=[];for(let i=0;st.length&&i<n;i++){if(nHC[i]+nHP[i]===0)continue;const cf=tempo?isTempoHC(at(i*step),c):isHC(at(i*step),c);if(cf!==st[i])diff.push(lab[i]);}
  info.innerHTML=`Selon le compteur : <b>${det||"aucune plage"}</b><br>Réglage ${tempo?"Tempo":isSummer(now)?"été":"hiver"} : <b>${(tempo?c.hcTempo:hcFor(now,c))||"—"}</b><br>`+(diff.length?`<span class="rd">⚠ ${diff.length} tranche(s) en désaccord : ${diff.slice(0,6).join(", ")}${diff.length>6?"…":""}</span>`:`<span class="gn">✓ Les réglages correspondent au compteur</span>`);
  mk("c-hcv",{type:"bar",data:{labels:lab,datasets:[{label:"Index HC",data:hc,backgroundColor:KM.hc.c,stack:"s"},{label:"Index HP",data:hp,backgroundColor:KM.hp.c,stack:"s"}]},options:{interaction:{mode:"index",intersect:false},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:{stacked:true,ticks:{maxTicksLimit:4}}},plugins:{tooltip:{callbacks:{label:i=>" "+i.dataset.label+" : "+kwh(i.parsed.y,2)}}}}});}
-async function rawRead(){const pre=$("raw-pre"),s=ix();pre.hidden=false;const L=["URL : "+s.url,"Base : "+s.db,"Measurement : "+s.meas,""];pre.textContent=L.join("\n")+"Lecture…";
+async function rawRead(){const pre=$("raw-pre"),s=ix();pre.hidden=false;const L=["— Auto-diagnostic —","Version page : "+APPV,"Graphiques (Chart.js) : "+(window.Chart?"OK v"+Chart.version:"NON CHARGÉ"),"Graphiques dessinés : "+(Object.keys(charts).join(", ")||"aucun"),
+  "Données horaires en mémoire : "+RAW.h.length+" tranches"+(RAW.h.length?" (dernière "+fmtDT(RAW.h[RAW.h.length-1].t)+")":""),"Données journalières : "+RAW.d.length+" jours","Champs connus : "+(fieldSet?[...fieldSet].length:"?"),
+  "Dernière erreur requête : "+(lastQErr?new Date(lastQErr.at).toLocaleTimeString("fr-FR")+" "+lastQErr.err+"\n   ↳ "+lastQErr.sql:"aucune"),"Navigateur : "+navigator.userAgent,"",
+  "URL : "+s.url,"Base : "+s.db,"Measurement : "+s.meas,""];pre.textContent=L.join("\n")+"Lecture…";
  const [dbs,ms,fk]=await Promise.all([rawQ("SHOW DATABASES"),rawQ("SHOW MEASUREMENTS"),rawQ(`SHOW FIELD KEYS FROM "${s.meas}"`)]);
  const lst=r=>r.err?"ERREUR : "+r.err:(r.ser[0]?r.ser[0].values.map(v=>v[0]).join(", "):"(vide)");L.push("Bases : "+lst(dbs),"Measurements : "+lst(ms),"");
  if(!fk.err&&fk.ser[0]){const names=fk.ser[0].values.map(v=>v[0]).sort();const res=await Promise.all(names.map(n=>rawQ(`SELECT last("${n}") FROM "${s.meas}"`)));L.push(`Champs (${names.length}) : nom = dernière valeur @ date`);
