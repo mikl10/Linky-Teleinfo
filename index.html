@@ -343,7 +343,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07i</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07j</div>
 </section>
 </main>
 
@@ -359,7 +359,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="2026-12-07i";
+const APPV="2026-12-07j";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -460,6 +460,8 @@ const saveTempoCal=()=>{try{localStorage.setItem("teleinfo_tempocal",JSON.string
 function periodAt(t,c){if(c.type==="TEMPO")return COLK[tempoCal[tKey(t)]||0]+(isTempoHC(t,c)?"HC":"HP");if(c.type==="HCHP")return isHC(t,c)?"hc":"hp";return "base";}
 const disc=c=>1-(c.remise||0)/100;
 const keyPrice=(k,c)=>(k==="base"?c.prixBase:k==="hc"?c.prixHc:k==="hp"?c.prixHp:c[k])||0;
+// remise : uniquement sur l'offre actuelle (les autres options sont comparées au tarif réglementé plein)
+const dFor=(c,type)=>type===c.type?disc(c):1,daFor=(c,type)=>c.remiseAbo?dFor(c,type):1;
 const aboFor=(c,type=c.type)=>(type==="TEMPO"?c.aboTempo:type==="HCHP"?c.aboHchp:c.aboBase)*(c.remiseAbo?disc(c):1);
 const typeLabel=t=>t==="TEMPO"?"Tempo":t==="HCHP"?"Heures pleines / creuses":"Base";
 const capK=ms=>((subscribedVA||12000)/1000)*(ms/36e5)*1.5;
@@ -674,7 +676,7 @@ function simulate(bins,c){bins=bins.filter(b=>b.k>0);if(bins.length<24)return nu
   const tk=Object.keys(b.s).filter(z=>/^(bleu|blanc|rouge)H[CP]$/.test(z));const th=tk.length?tk.filter(z=>z.endsWith("HC")).reduce((n,z)=>n+b.s[z],0):(isTempoHC(t,c)?k:0);
   kTHC+=th;tempo+=th*c[col+"HC"]+(k-th)*c[col+"HP"];if(code===3)redHP+=k-th;colorsK[code||1]+=k;});
  const span=Math.max(1,(bins[bins.length-1].t-bins[0].t+36e5)/864e5),mo=span/30.44,yr=365/span;
- const opts=[["BASE","Base",base,c.aboBase],["HCHP","Heures creuses",hchp,c.aboHchp]].concat(c.tempoNA?[]:[["TEMPO","Tempo",tempo,c.aboTempo]]).map(([id,name,kw,abo])=>{const o={id,name,kw:kw*d,abo:abo*da*mo};o.tot=o.kw+o.abo;o.yr=o.tot*yr;o.aboOk=abo>0;return o;});
+ const opts=[["BASE","Base",base,c.aboBase],["HCHP","Heures creuses",hchp,c.aboHchp]].concat(c.tempoNA?[]:[["TEMPO","Tempo",tempo,c.aboTempo]]).map(([id,name,kw,abo])=>{const o={id,name,kw:kw*dFor(c,id),abo:abo*daFor(c,id)*mo};o.tot=o.kw+o.abo;o.yr=o.tot*yr;o.aboOk=abo>0;return o;});
  return{E,span,yr,opts,shareHC:kHC/E,shareTHC:kTHC/E,redHP,unk:unk.size,nd:days.size,colorsK};}
 async function renderEco(){$("seg-sim").innerHTML=[[30,"30 j"],[90,"90 j"],[365,"12 mois"]].map(([d,l])=>`<button data-d="${d}" class="${d===simDays?"on":""}">${l}</button>`).join("");
  const out=$("sim-out");out.className="skel";out.textContent="Calcul…";const c=cfg();
@@ -718,7 +720,7 @@ function evCalc(c){const km=+c.evKm||0;if(!km)return null;const net=km/100*(+c.e
  const st=hm(c.evStart)??nightStart(c),maxH=+c.evMaxH||5,chH=Math.min(hours,maxH),short=Math.max(0,hours-maxH)*kw*365;
  const fHC=fracIn(st,chH,t=>isHC(t,c)),fT=fracIn(st,chH,t=>isTempoHC(t,c));
  const tp=col=>fT*c[col+"HC"]+(1-fT)*c[col+"HP"],tAvg=(300*tp("bleu")+43*tp("blanc")+22*tp("rouge"))/365; // Tempo : recharge tous les jours, rouges compris
- const cost={BASE:wall*c.prixBase*d,HCHP:wall*(fHC*c.prixHc+(1-fHC)*c.prixHp)*d,TEMPO:wall*tAvg*d};
+ const cost={BASE:wall*c.prixBase*dFor(c,"BASE"),HCHP:wall*(fHC*c.prixHc+(1-fHC)*c.prixHp)*dFor(c,"HCHP"),TEMPO:wall*tAvg*dFor(c,"TEMPO")};
  return{km,net,wall,amp,kw,va:amp*230,day,hours,st,maxH,chH,short,fHC,fT,cost,per100:Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v/km*100]))};}
 // risque de dépassement : seulement pendant la fenêtre de recharge de nuit
 function evRisk(c,ev,P){if(!P||!P.v.length)return null;const sub=subscribedVA||6000,nights={},slots=Array.from({length:48},()=>[]),w0=ev.st,w1=ev.st+ev.maxH*60;
