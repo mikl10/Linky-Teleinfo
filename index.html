@@ -343,7 +343,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07g</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07h</div>
 </section>
 </main>
 
@@ -359,7 +359,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="2026-12-07g";
+const APPV="2026-12-07h";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -772,7 +772,8 @@ async function detectRanges(from,to){const step=5,n=288,vHC=Array(n).fill(0),vHP
  for(const nm of [...fs].filter(k=>/ptec|ltarf/i.test(k))){const r=await q(`SELECT last("${nm}") FROM "${M()}" WHERE time >= '${iso(from)}' AND time < '${iso(to)}' GROUP BY time(${step}m) fill(none)`,45000);if(!r)continue;
   const th=Array(n).fill(0),tp=Array(n).fill(0);let a=false,b=false;
   r.values.forEach(([t,v])=>{if(v==null)return;const x=String(v).toUpperCase().trim();const hc=/^HC|CREUSE/.test(x),hp=/^HP|PLEINE|^HN/.test(x);if(!hc&&!hp)return;const i=slot(t,step);if(hc){th[i]++;a=true;}else{tp[i]++;b=true;}});
-  if(a&&b){th.forEach((v,i)=>{vHC[i]=v;vHP[i]=tp[i];});src="PTEC";break;}}
+  const cov=th.filter((v,i)=>v+tp[i]>0).length;
+  if(a&&b&&cov>=n*.9){th.forEach((v,i)=>{vHC[i]=v;vHP[i]=tp[i];});src="PTEC";break;}}
  if(!src){const F=await hcFields();if(!F.hc.length||!F.hp.length)return null;const [a,b]=await Promise.all([groupDiff(F.hc,from,to,step+"m"),groupDiff(F.hp,from,to,step+"m")]);if(!a.length||!b.length)return null;
   a.forEach(p=>{if(p.k>0)vHC[slot(p.t,step)]++;});b.forEach(p=>{if(p.k>0)vHP[slot(p.t,step)]++;});src="index HC/HP";}
  const {rg}=hcRangesFromVotes(vHC,vHP,step);if(!rg.length)return null;return{rg,txt:rg.map(([a,b])=>hcFmt(a)+"-"+hcFmt(b)).join(", "),src};}
