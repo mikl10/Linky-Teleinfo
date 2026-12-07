@@ -50,7 +50,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .sd{width:7px;height:7px;border-radius:50%;background:var(--mu);display:inline-block}.sd.ok{background:var(--gn)}.sd.ko{background:var(--rd)}
 .ib{width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;border:1px solid var(--bd)}
 .ib svg{width:20px;height:20px}.ib.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(84px + var(--sab)) calc(12px + var(--sal))}
+main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(140px + var(--sab)) calc(12px + var(--sal))}
 .view{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px}
 .lbl{font-size:.72rem;color:var(--mu);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
@@ -115,6 +115,20 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .skel{color:var(--mu);font-size:.85rem;padding:8px 0}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}.cc{height:250px}}
+#ai-fab{position:fixed;right:calc(14px + var(--sar));bottom:calc(78px + var(--sab));z-index:29;width:54px;height:54px;border-radius:50%;background:var(--ye);color:#111;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.45);border:0}
+#ai-fab svg{width:26px;height:26px}body.ai-on{overflow:hidden}body.ai-on #ai-fab{display:none}
+#ai{position:fixed;left:0;right:0;top:0;height:100%;z-index:60;background:var(--bg);display:flex;flex-direction:column}#ai[hidden]{display:none}
+.ai-h{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) calc(12px + var(--sar)) 10px calc(14px + var(--sal));border-bottom:1px solid var(--bd)}.ai-h>div{flex:1;min-width:0}.ai-h .xs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-h .ib svg{width:20px;height:20px}
+#ai-msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px calc(12px + var(--sar)) 14px calc(12px + var(--sal));display:flex;flex-direction:column;gap:10px}
+.ai-b{max-width:88%;padding:10px 13px;border-radius:16px;font-size:.93rem;line-height:1.45;word-wrap:break-word}
+.ai-u{align-self:flex-end;background:var(--bl);color:#fff;border-bottom-right-radius:5px}.ai-a{align-self:flex-start;background:var(--card2);border:1px solid var(--bd);border-bottom-left-radius:5px}.ai-e{color:#fca5a5}
+.ai-a table{border-collapse:collapse;margin:6px 0;font-size:.82rem;display:block;overflow-x:auto}.ai-a td,.ai-a th{border:1px solid var(--bd);padding:4px 7px;text-align:left;white-space:nowrap}.ai-a code{background:var(--bg);padding:1px 4px;border-radius:4px}
+.ai-w i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mu);animation:aiw 1s infinite}.ai-w i:nth-child(2){animation-delay:.15s}.ai-w i:nth-child(3){animation-delay:.3s}@keyframes aiw{50%{opacity:.25;transform:translateY(-3px)}}
+.ai-empty{margin:auto 0 0}.ai-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:18px;padding:9px 12px;font-size:.85rem;text-align:left}
+#ai-form{display:flex;gap:8px;align-items:flex-end;padding:8px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal));border-top:1px solid var(--bd);background:var(--card)}
+#ai-in{flex:1;resize:none;font-size:16px;line-height:1.35;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:10px 14px;max-height:120px;font-family:inherit}#ai-form .btn{border-radius:50%;width:44px;padding:0;flex:none}
+@media (hover:none) and (pointer:coarse){#btn-refresh{display:none}}
 </style>
 </head>
 <body>
@@ -331,6 +345,20 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint" id="influx-hint">La page interroge InfluxDB directement depuis le téléphone : il faut être sur le même réseau (ou VPN) et que CORS soit autorisé sur InfluxDB.</div>
   </div>
 
+  <div class="card form" id="c-ai">
+    <div class="h2">Assistant IA</div>
+    <div class="hint">Le bouton <b style="color:var(--ye)">●</b> en bas à droite permet de poser des questions sur vos graphiques, vos coûts et vos tarifs.</div>
+    <div class="fg"><label>Service</label><select id="f-aiprov"><option value="gemini">Google Gemini (gratuit)</option><option value="groq">Groq (gratuit)</option><option value="openrouter">OpenRouter (modèles « :free »)</option><option value="ollama">Ollama (sur mon réseau, privé)</option><option value="custom">Autre service compatible OpenAI</option></select></div>
+    <div class="fg" id="ai-keyfg"><label>Clé API</label><input id="f-aikey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="hint" id="ai-keyhelp" style="margin-top:-4px"></div>
+    <div class="fg" id="ai-urlfg"><label>Adresse de l'API</label><input id="f-aiurl" inputmode="url" autocapitalize="off" autocorrect="off"></div>
+    <div class="fg"><label>Modèle</label><input id="f-aimodel" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <select id="f-aimlist" class="fg" hidden style="font-size:16px;background:var(--bg);border:1px solid var(--bd);color:var(--tx);padding:11px 12px;border-radius:11px;width:100%"></select>
+    <div class="btns"><button class="btn" id="b-ailist">Lister les modèles</button><button class="btn pri" id="b-aitest">Tester</button></div>
+    <div class="hint" id="ai-hint"></div>
+    <div class="hint">La clé reste sur cet appareil. À chaque question, un résumé de vos données de consommation (sans mot de passe ni adresse) est envoyé au service choisi. Les offres gratuites de Google et des autres services peuvent utiliser ces échanges pour améliorer leurs modèles ; Ollama reste 100 % chez vous.</div>
+  </div>
+
   <details class="card" id="d-hcv">
     <summary>Vérifier mes plages HC</summary>
     <div class="seg mini" id="hcv-seg" style="margin-bottom:8px"></div>
@@ -343,7 +371,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07j</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.</div>
 </section>
 </main>
 
@@ -354,12 +382,20 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <button data-v="eco"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/></svg>Économies</button>
   <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Réglages</button>
 </nav>
+<button id="ai-fab" aria-label="Assistant IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M12 8.2l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="currentColor"/></svg></button>
+<div id="ai" hidden>
+  <div class="ai-h"><div><b>Assistant</b><div class="xs mu" id="ai-sub"></div></div>
+    <button class="ib" id="ai-clear" aria-label="Nouvelle conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <button class="ib" id="ai-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="ai-msgs"></div>
+  <form id="ai-form"><textarea id="ai-in" rows="1" placeholder="Votre question…" enterkeyhint="send"></textarea><button class="btn pri" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+</div>
 <div id="toast"></div>
 <div id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="#f5b70a" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v14M6 12l6 6 6-6"/></svg></div>
 
 <script>
 "use strict";
-const APPV="2026-12-07j";
+const APPV="2026-12-08a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -533,7 +569,7 @@ async function updateLive(){const c=cfg(),m=M(),fs=await fields();
  $("m-opt").textContent=typeLabel(c.type)+(c.rawType==="AUTO"?" (auto)":"");$("m-per").textContent=(c.type==="BASE"?"Base":KM[k].l)+(ptec?" · TIC : "+ptec:"");$("m-price").textContent=nf(price,4)+" €"+(c.tarifMode!=="CUSTOM"?" (TRV"+(c.remise?" −"+nf(c.remise,c.remise%1?1:0)+" %":"")+")":"");
  if(!r||!r.values[0]){$("l-papp").textContent="--";$("l-rate").textContent="aucune donnée depuis 24 h";return;}
  const [ts,papp]=r.values[0],age=(Date.now()-new Date(ts))/1000,sub=subscribedVA||6000,ratio=papp/sub;
- $("l-papp").textContent=Math.round(papp).toLocaleString("fr-FR");
+ lastLive={papp,age,k,price,amp:ii&&ii.values[0]?ii.values[0][1]:null};$("l-papp").textContent=Math.round(papp).toLocaleString("fr-FR");
  const g=$("l-gauge");g.style.width=Math.min(100,ratio*100).toFixed(1)+"%";g.style.background=colVA(papp);
  const amp=ii&&ii.values[0]?ii.values[0][1]:null;$("l-pct").textContent=pct(ratio)+" de "+(sub/1000)+" kVA"+(amp!=null?" · "+amp+" A / "+(subscribedA||30)+" A":"");
  const lim=Math.max(180,liveStep*2+60),mn=Math.round(age/60);
@@ -681,7 +717,7 @@ function simulate(bins,c){bins=bins.filter(b=>b.k>0);if(bins.length<24)return nu
 async function renderEco(){$("seg-sim").innerHTML=[[30,"30 j"],[90,"90 j"],[365,"12 mois"]].map(([d,l])=>`<button data-d="${d}" class="${d===simDays?"on":""}">${l}</button>`).join("");
  const out=$("sim-out");out.className="skel";out.textContent="Calcul…";const c=cfg();
  await loadTempoCal();const bins=await simBins(simDays);if(bins.length)await ensureTempo(bins[0].t,Date.now());
- const R=simulate(bins,c);renderEV(R).then(ev=>renderTips(R,ev));
+ const R=simulate(bins,c);lastSim=R;renderEV(R).then(ev=>renderTips(R,ev));
  if(!R){out.textContent="Pas assez de données sur cette période.";return;}out.className="";
  const sorted=[...R.opts].sort((a,b)=>a.yr-b.yr),cur=R.opts.find(o=>o.id===c.type)||R.opts[0],best=sorted[0],aboAll=R.opts.every(o=>o.aboOk);
  out.innerHTML=`<div class="hint" style="margin:10px 0 2px">${kwh(R.E,0)} sur ${Math.round(R.span)} j · coût ramené à <b>1 an</b>${aboAll?", abonnement inclus":""}</div>`+
@@ -818,6 +854,112 @@ async function rawRead(){const pre=$("raw-pre"),s=ix();pre.hidden=false;const L=
  else L.push("Champs : "+(fk.err?"ERREUR : "+fk.err:"aucun"));pre.textContent=L.join("\n");}
 
 /* ================= Navigation ================= */
+/* ================= Assistant IA ================= */
+const AI_P={
+ gemini:{n:"Google Gemini (gratuit)",m:"gemini-flash-latest",k:"https://aistudio.google.com/apikey",kn:"aistudio.google.com"},
+ groq:{n:"Groq (gratuit)",u:"https://api.groq.com/openai/v1",m:"openai/gpt-oss-120b",k:"https://console.groq.com/keys",kn:"console.groq.com"},
+ openrouter:{n:"OpenRouter (modèles « :free »)",u:"https://openrouter.ai/api/v1",m:"",k:"https://openrouter.ai/keys",kn:"openrouter.ai"},
+ ollama:{n:"Ollama (sur mon réseau, privé)",u:"http://192.168.10.10:11434/v1",m:"",nokey:true},
+ custom:{n:"Autre service compatible OpenAI",u:"",m:"",nokey:true}};
+let aiS={prov:"gemini",key:"",model:"",url:""};try{Object.assign(aiS,JSON.parse(localStorage.getItem("teleinfo_ai")||"{}"));}catch(e){}
+let aiMsgs=[],aiBusy=false,lastLive=null,lastSim=null;
+const aiP=()=>AI_P[aiS.prov]||AI_P.gemini,aiModel=()=>(aiS.model||aiP().m||"").replace(/^models\//,""),aiUrl=()=>(aiS.url||aiP().u||"").replace(/\/+$/,"");
+const aiReady=()=>!!aiModel()&&(aiS.prov==="gemini"?!!aiS.key:aiS.prov==="ollama"||aiS.prov==="custom"?!!aiUrl():!!aiS.key);
+function aiSave(){try{localStorage.setItem("teleinfo_ai",JSON.stringify(aiS));}catch(e){}}
+function aiEsc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
+function aiMd(t){t=String(t||"").replace(/<think>[\s\S]*?<\/think>/g,"").trim();const L=aiEsc(t).split("\n"),out=[];let tb=null;
+ const inl=s=>s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>").replace(/`([^`]+)`/g,"<code>$1</code>");
+ const flush=()=>{if(tb){out.push("<table>"+tb.filter(r=>!/^[\s|:-]+$/.test(r)).map((r,i)=>"<tr>"+r.replace(/^\||\|$/g,"").split("|").map(x=>(i?"<td>":"<th>")+inl(x.trim())+(i?"</td>":"</th>")).join("")+"</tr>").join("")+"</table>");tb=null;}};
+ L.forEach(l=>{if(/^\s*\|/.test(l)){(tb=tb||[]).push(l.trim());return;}flush();
+  if(/^#{1,4}\s/.test(l))out.push("<b>"+inl(l.replace(/^#+\s*/,""))+"</b>");else if(/^\s*[-*•]\s+/.test(l))out.push("• "+inl(l.replace(/^\s*[-*•]\s+/,"")));else out.push(inl(l));});
+ flush();return out.join("<br>").replace(/(<br>){3,}/g,"<br><br>").replace(/<br>(<table>)/g,"$1").replace(/(<\/table>)<br>/g,"$1");}
+
+async function aiContext(){const c=cfg(),S=stats(),now=Date.now(),t0=S.t0,y0=addDays(t0,-1),r2=n=>Math.round(n*100)/100,L=[];
+ const dt=t=>new Date(t).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit"});
+ const parts=o=>Object.keys(o.s||{}).filter(k=>o.s[k]>0).map(k=>KM[k].l+" "+r2(o.s[k])).join(", ");
+ L.push("Date et heure actuelles : "+new Date().toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}));
+ L.push("Onglet ouvert : "+({home:"Accueil",hist:"Historique",ana:"Comprendre",eco:"Économies",set:"Réglages"})[view]);
+ L.push(`\n## Contrat\nOption actuelle : ${typeLabel(c.type)} · puissance souscrite ${c.kvaEff||"?"} kVA${subscribedA?" ("+subscribedA+" A)":""} · prix ${c.tarifMode==="CUSTOM"?"saisis par l'utilisateur":"tarif réglementé EDF TTC (août 2026)"}.`);
+ L.push(c.remise?`Remise de ${c.remise} % sur ${c.remiseAbo?"les kWh et l'abonnement":"les kWh"}, UNIQUEMENT sur l'offre actuelle (les autres options sont au tarif plein).`:"Pas de remise.");
+ L.push(`Prix TTC en €/kWh avant remise : Base ${c.prixBase} · HP ${c.prixHp} · HC ${c.prixHc} · Tempo bleu HC ${c.bleuHC} / HP ${c.bleuHP}, blanc HC ${c.blancHC} / HP ${c.blancHP}, rouge HC ${c.rougeHC} / HP ${c.rougeHP}.`);
+ L.push(`Abonnements TTC €/mois : Base ${c.aboBase} · HP/HC ${c.aboHchp} · Tempo ${c.tempoNA?"non disponible":c.aboTempo}.`);
+ L.push(`Heures creuses : hiver (nov→mars) ${c.hcRanges||"?"} · été (avr→oct) ${(c.hcRangesEte||"").trim()||"comme l'hiver"} · Tempo ${c.hcTempo||"22:00-06:00"}. Jour Tempo : 6h→6h.`);
+ if(lastLive)L.push(`\n## En ce moment\nPuissance ${Math.round(lastLive.papp)} VA${lastLive.amp!=null?" ("+lastLive.amp+" A)":""} · période ${KM[lastLive.k]?KM[lastLive.k].l:lastLive.k} · prix ${r2(lastLive.price*1e4)/1e4} €/kWh · mesure d'il y a ${Math.round(lastLive.age)} s.`);
+ const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),[m0]=monthBounds(),Mo=agg(D.d.filter(b=>b.t>=m0));
+ L.push(`\n## Résumé (coûts TTC remise incluse, hors abonnement sauf mention)\nAujourd'hui : ${r2(T.k)} kWh, ${r2(T.cost)} € (${parts(T)}).\nHier : ${r2(Y.k)} kWh, ${r2(Y.cost)} € (${parts(Y)}).\nCe mois : ${r2(Mo.k)} kWh, ${r2(Mo.cost)} €. Fin de mois estimée abonnement inclus : ${r2(S.projMonth)} €${c.budget>0?" (budget "+c.budget+" €)":""}.\nMoyenne 30 j : ${r2(S.avgK)} kWh/j, ${r2(S.avgDay)} €/j. Prix moyen payé : ${r2(S.avgPrice*1e4)/1e4} €/kWh.\nAnnée estimée : ${Math.round(S.yearK)} kWh, ${Math.round(S.yearE)} € + abonnement ${Math.round(S.yearAbo)} € (${S.full?"12 derniers mois réels":"extrapolé des 30 derniers jours, sans effet saison"}).`);
+ if(D.d.length)L.push(`Historique disponible depuis le ${new Date(D.d[0].t).toLocaleDateString("fr-FR")} (${D.d.length} jours).`);
+ const hh=(a,b)=>{const v=Array(24).fill(0);D.h.forEach(x=>{if(x.t>=a&&x.t<b)v[new Date(x.t).getHours()]+=x.k;});return v.map(r2).join(" ");};
+ L.push(`\n## kWh heure par heure (0h→23h)\nAujourd'hui : ${hh(t0,now+1)}\nHier : ${hh(y0,t0)}`);
+ const p=Array(24).fill(0),a30=addDays(t0,-30);D.h.forEach(x=>{if(x.t>=a30&&x.t<t0)p[new Date(x.t).getHours()]+=x.k/30;});L.push(`Journée type 30 j (moyenne kWh par heure) : ${p.map(r2).join(" ")}`);
+ const W=talon();if(W!=null)L.push(`Talon (veille permanente, 10e centile des heures sur 14 j) : ${Math.round(W)} W ≈ ${Math.round(W*8.76)} kWh/an.`);
+ L.push("\n## 30 derniers jours (kWh, coût €, détail par période)");D.d.filter(b=>b.t>=addDays(t0,-30)).forEach(b=>L.push(`${dt(b.t)} : ${r2(b.k)} kWh, ${r2(b.cost)} € (${parts(b)})`));
+ const wd=Array(7).fill(0),wn=Array(7).fill(0);D.d.filter(b=>b.t>=addDays(t0,-56)&&b.t<t0).forEach(b=>{const i=(new Date(b.t).getDay()+6)%7;wd[i]+=b.k;wn[i]++;});
+ L.push("Semaine type 8 sem. (kWh/j, lun→dim) : "+wd.map((v,i)=>wn[i]?r2(v/wn[i]):"-").join(" "));
+ L.push("\n## Mois par mois (kWh, coût € hors abonnement)");months(12).filter(o=>o.k>0).forEach(o=>L.push(`${new Date(o.t).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})} : ${Math.round(o.k)} kWh, ${r2(o.cost)} €${o.n<28?" (incomplet, "+o.n+" j)":""}`));
+ let P=D.peak;if(!P)try{P=await loadPeak();}catch(e){}
+ if(P)L.push(`\n## Puissance\nPic sur 12 mois : ${Math.round(P.va)} VA le ${new Date(P.t).toLocaleString("fr-FR")} · ${P.d80} jour(s) sur les ${P.nd} derniers au-dessus de 80 % de la puissance souscrite · ${P.adps?P.adps.n+" épisode(s) de dépassement (ADPS) sur 12 mois"+(P.adps.last?", dernier le "+new Date(P.adps.last).toLocaleString("fr-FR"):""):"ADPS non disponible"}.`);
+ const tk=tKey(now),tm=tKey(now+864e5);if(tempoCal[tk]||tempoCal[tm])L.push(`Couleur Tempo : aujourd'hui ${(TC[tempoCal[tk]]||TC[0]).l}, demain ${(TC[tempoCal[tm]]||TC[0]).l}.`);
+ try{await loadTempoCal();const bins=await simBins(365);if(bins.length)await ensureTempo(bins[0].t,Date.now());const R=simulate(bins,c);
+  if(R)L.push(`\n## Comparaison des options sur ${Math.round(R.span)} j ramenés à 1 an (abonnement inclus ; remise seulement sur l'offre actuelle)\n`+R.opts.map(o=>`${o.name}${o.id===c.type?" (actuelle)":""} : ${Math.round(o.yr)} €/an`).join(" · ")+`\nPart des kWh en HC : ${pct(R.shareHC)} · en HC Tempo : ${pct(R.shareTHC)}.`);}catch(e){}
+ const ev=evCalc(c);if(ev)L.push(`\n## Future Tesla Model Y (prise Green'Up, recharge la nuit)\n${ev.km} km/an × ${c.evCons} kWh/100 km, rendement ${c.evEff} % → ${Math.round(ev.wall)} kWh/an à la prise · ${ev.amp} A (${r2(ev.kw)} kW) · ${r2(ev.hours)} h de charge par nuit en moyenne, début ${hcFmt(ev.st)}, max ${ev.maxH} h.\nCoût annuel de la recharge : `+Object.entries(ev.cost).filter(([k])=>k!=="TEMPO"||!c.tempoNA).map(([k,v])=>`${typeLabel(k)} ${Math.round(v)} €`).join(" · ")+".");
+ return L.join("\n");}
+
+const AI_SYS=`Tu es l'assistant intégré à « Ma conso Linky », un tableau de bord de consommation électrique (compteur Linky lu en téléinfo, France). L'utilisateur le consulte surtout sur iPhone.
+Réponds en français, de façon claire et concise (quelques phrases ou une courte liste ; un petit tableau si c'est utile). Appuie-toi UNIQUEMENT sur les données ci-dessous pour les chiffres ; si une information manque, dis-le simplement. N'invente pas de valeurs. Les prix sont TTC. Les graphiques de l'app sont construits à partir de ces mêmes données : tu peux les commenter. Donne des conseils concrets et chiffrés quand c'est pertinent.
+
+Données actuelles de l'utilisateur :
+`;
+async function aiCall(msgs){const sys=AI_SYS+await aiContext(),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);
+ try{let r,j;
+  if(aiS.prov==="gemini"){r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiModel())}:generateContent?key=${encodeURIComponent(aiS.key)}`,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),generationConfig:{temperature:.4}})});
+   j=await r.json().catch(()=>({}));if(!r.ok)throw aiErr(r.status,j.error&&j.error.message);
+   const cd=j.candidates&&j.candidates[0],t=cd&&cd.content&&(cd.content.parts||[]).map(p=>p.thought?"":p.text||"").join("");if(!t)throw new Error("réponse vide"+(cd&&cd.finishReason?" ("+cd.finishReason+")":j.promptFeedback?" (bloquée)":""));return t;}
+  const h={"Content-Type":"application/json"};if(aiS.key)h.Authorization="Bearer "+aiS.key;
+  r=await fetch(aiUrl()+"/chat/completions",{method:"POST",signal:ctl.signal,headers:h,body:JSON.stringify({model:aiModel(),temperature:.4,messages:[{role:"system",content:sys},...msgs]})});
+  j=await r.json().catch(()=>({}));if(!r.ok)throw aiErr(r.status,j.error&&(j.error.message||j.error));
+  const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(!t)throw new Error("réponse vide");return t;}
+ catch(e){if(e.name==="AbortError")throw new Error("pas de réponse après 90 s");if(e instanceof TypeError)throw new Error("impossible de joindre le service ("+(aiS.prov==="gemini"?"connexion internet ?":"adresse, réseau ou CORS ?")+")");throw e;}
+ finally{clearTimeout(to);}}
+function aiErr(st,m){m=typeof m==="string"?m:m?JSON.stringify(m):"";const hint=st===400&&/key|API_KEY/i.test(m)||st===401||st===403?"clé API refusée — vérifiez-la dans Réglages":st===404?"modèle introuvable — touchez « Lister les modèles » dans Réglages":st===429?"quota gratuit atteint — réessayez dans une minute (ou demain)":"";
+ return new Error((hint||"erreur "+st)+(m?" · "+m.slice(0,200):""));}
+async function aiListModels(){const h=$("ai-hint"),sel=$("f-aimlist");h.textContent="Lecture des modèles…";
+ try{let ids=[];if(aiS.prov==="gemini"){if(!aiS.key)throw new Error("renseignez d'abord la clé API");const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(aiS.key)}`);const j=await r.json();if(!r.ok)throw aiErr(r.status,j.error&&j.error.message);
+   ids=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&!/embed|tts|image|audio|live|veo|imagen/i.test(m.name)).map(m=>m.name.replace(/^models\//,""));}
+  else{const hd={};if(aiS.key)hd.Authorization="Bearer "+aiS.key;const r=await fetch(aiUrl()+"/models",{headers:hd});const j=await r.json();if(!r.ok)throw aiErr(r.status,j.error&&j.error.message);ids=(j.data||j.models||[]).map(m=>m.id||m.name);
+   if(aiS.prov==="openrouter")ids=ids.filter(x=>/:free$/.test(x)).concat(ids.filter(x=>!/:free$/.test(x)));}
+  if(!ids.length)throw new Error("aucun modèle");sel.innerHTML=`<option value="">— choisir parmi ${ids.length} modèles —</option>`+ids.map(x=>`<option${x===aiModel()?" selected":""}>${aiEsc(x)}</option>`).join("");sel.hidden=false;h.textContent="Choisissez un modèle dans la liste.";}
+ catch(e){h.textContent="⚠ "+(e instanceof TypeError?"service injoignable (adresse, réseau ou CORS)":e.message);}}
+function aiForm(){const p=aiP();$("f-aiprov").value=aiS.prov;$("f-aikey").value=aiS.key||"";$("f-aimodel").value=aiS.model||"";$("f-aimodel").placeholder=p.m||"touchez « Lister les modèles »";
+ $("f-aiurl").value=aiS.url||"";$("f-aiurl").placeholder=p.u||"https://…/v1";$("ai-urlfg").hidden=aiS.prov==="gemini";$("ai-keyfg").querySelector("label").textContent=p.nokey?"Clé API (facultative)":"Clé API";
+ $("ai-keyhelp").innerHTML=p.k?`Clé gratuite : <a href="${p.k}" target="_blank" rel="noopener" style="color:var(--cy)"><b>${p.kn}</b></a> → créer une clé, puis collez-la ici.`:aiS.prov==="ollama"?"Ollama doit autoriser cette page : variable <code>OLLAMA_ORIGINS=*</code> sur la machine qui l'exécute.":"";$("f-aimlist").hidden=true;}
+function aiRender(){const box=$("ai-msgs");
+ if(!aiMsgs.length){box.innerHTML=`<div class="ai-empty"><div class="h2" style="margin-bottom:6px">Posez une question sur vos données</div><div class="hint">L'assistant reçoit vos consommations, coûts, tarifs et réglages (pas vos mots de passe).</div>
+  ${aiReady()?"":`<div class="ai-b ai-a" style="margin-top:12px">⚙️ Configurez d'abord l'assistant : <b>Réglages → Assistant IA</b> (clé gratuite Google Gemini en 1 minute).<br><button class="btn" id="ai-goset" style="margin-top:8px">Ouvrir les réglages</button></div>`}
+  <div class="ai-chips">${["Pourquoi ma conso d'hier était plus élevée ?","Explique-moi le graphique d'aujourd'hui","Quelle option tarifaire est la moins chère pour moi ?","Combien va me coûter la recharge de la Tesla ?","Comment réduire mon talon de veille ?","À quelles heures dois-je lancer lave-linge et lave-vaisselle ?"].map(q=>`<button class="chip">${q}</button>`).join("")}</div></div>`;}
+ else box.innerHTML=aiMsgs.map(m=>`<div class="ai-b ${m.role==="user"?"ai-u":m.err?"ai-a ai-e":"ai-a"}">${m.role==="user"?aiEsc(m.content).replace(/\n/g,"<br>"):aiMd(m.content)}</div>`).join("")+(aiBusy?`<div class="ai-b ai-a ai-w"><i></i><i></i><i></i></div>`:"");
+ box.scrollTop=box.scrollHeight;}
+async function aiSend(q){q=(q||"").trim();if(!q||aiBusy)return;if(!aiReady()){aiRender();toast("Configurez l'assistant dans Réglages");return;}
+ aiMsgs.push({role:"user",content:q});aiBusy=true;$("ai-in").value="";aiGrow();aiRender();
+ try{const hist=aiMsgs.filter(m=>!m.err).slice(-12).map(({role,content})=>({role,content}));const t=await aiCall(hist);aiMsgs.push({role:"assistant",content:t});}
+ catch(e){aiMsgs.push({role:"assistant",content:"⚠ "+e.message,err:true});}
+ finally{aiBusy=false;aiRender();}}
+function aiGrow(){const t=$("ai-in");t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px";}
+function aiFit(){const s=$("ai"),v=window.visualViewport;if(!s||s.hidden||!v)return;s.style.height=v.height+"px";s.style.top=v.offsetTop+"px";}
+function aiOpen(){const s=$("ai");s.hidden=false;document.body.classList.add("ai-on");$("ai-sub").textContent=aiReady()?aiP().n.replace(/ \(.*\)/,"")+" · "+aiModel():"non configuré";aiFit();aiRender();}
+function aiClose(){$("ai").hidden=true;document.body.classList.remove("ai-on");}
+function aiInit(){$("ai-fab").onclick=aiOpen;$("ai-close").onclick=aiClose;$("ai-clear").onclick=()=>{aiMsgs=[];aiRender();};
+ $("ai-form").onsubmit=e=>{e.preventDefault();aiSend($("ai-in").value);};$("ai-in").addEventListener("input",aiGrow);
+ $("ai-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!("ontouchstart"in window)){e.preventDefault();aiSend($("ai-in").value);}});
+ $("ai-msgs").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)aiSend(c.textContent);if(e.target.id==="ai-goset"){aiClose();go("set");setTimeout(()=>$("c-ai").scrollIntoView({behavior:"smooth"}),50);}});
+ if(window.visualViewport){visualViewport.addEventListener("resize",aiFit);visualViewport.addEventListener("scroll",aiFit);}
+ aiForm();$("f-aiprov").onchange=e=>{aiS.prov=e.target.value;aiS.model="";aiS.url="";aiSave();aiForm();};
+ [["f-aikey","key"],["f-aimodel","model"],["f-aiurl","url"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{aiS[k]=e.target.value.trim();aiSave();}));
+ $("f-aimlist").onchange=e=>{if(e.target.value){aiS.model=e.target.value;$("f-aimodel").value=aiS.model;aiSave();}};
+ $("b-ailist").onclick=aiListModels;
+ $("b-aitest").onclick=async()=>{const h=$("ai-hint");if(!aiReady()){h.textContent="⚠ Renseignez la clé et le modèle.";return;}h.textContent="Test en cours…";
+  try{const t=await aiCall([{role:"user",content:"Réponds juste « OK » suivi de ma consommation d'hier en kWh."}]);h.textContent="✓ "+t.replace(/<think>[\s\S]*?<\/think>/g,"").trim().slice(0,160);}catch(e){h.textContent="⚠ "+e.message;}};}
+
 let view="home";
 function go(v){view=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
  try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo(0,0);renderView();}
@@ -848,10 +990,10 @@ async function init(){
  $("seg-sim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;simDays=+b.dataset.d;localStorage.setItem("teleinfo_simdays",simDays);renderEco();});
  $("hcv-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hd)hcvDays=+b.dataset.hd;if(b.dataset.hs)hcvStep=+b.dataset.hs;updateHcv();});
  $("d-hcv").addEventListener("toggle",e=>{if(e.target.open)updateHcv();});
- $("btn-refresh").onclick=fullRefresh;
+ $("btn-refresh").onclick=fullRefresh;aiInit();
  // tirer vers le bas pour rafraîchir
  const ptr=$("ptr");let pY=null,pD=0;
- addEventListener("touchstart",e=>{pY=window.scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
+ addEventListener("touchstart",e=>{pY=!document.body.classList.contains("ai-on")&&window.scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
  addEventListener("touchmove",e=>{if(pY==null)return;pD=e.touches[0].clientY-pY;if(pD<=0||window.scrollY>0){ptr.style.opacity=0;return;}ptr.style.transition="none";ptr.style.opacity=Math.min(1,pD/90);ptr.style.transform=`translateY(${Math.min(pD*.5,70)-30}px)`;ptr.classList.toggle("ready",pD>110);},{passive:true});
  addEventListener("touchend",async()=>{if(pY==null)return;const go2=pD>110&&window.scrollY<=0;pY=null;ptr.style.transition="transform .25s,opacity .25s";ptr.classList.remove("ready");
   if(!go2){ptr.style.opacity=0;ptr.style.transform="translateY(-30px)";return;}ptr.classList.add("busy");ptr.style.transform="translateY(20px)";if(navigator.vibrate)navigator.vibrate(10);

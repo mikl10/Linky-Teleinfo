@@ -14,6 +14,18 @@ Un seul fichier : `index.html` (Chart.js 4.4.7, licence MIT, est intégré dans 
 | **Économies** | Comparateur Base / HP-HC / Tempo calculé heure par heure sur **votre** consommation réelle (30 j, 90 j, 12 mois), pistes d'économies personnalisées chiffrées en €/an, gestes utiles. |
 | **Réglages** | Prix, remise, abonnements, plages HC (détection automatique et vérification), budget, connexion InfluxDB, diagnostic. |
 
+## Assistant IA
+
+Le bouton rond jaune en bas à droite ouvre un assistant pour poser des questions sur vos graphiques, vos coûts et vos tarifs.
+À chaque question, un résumé de vos données (consommations, coûts, prix, heures creuses, comparatif, recharge Tesla) est envoyé au service choisi, sans identifiant ni mot de passe.
+
+Configuration : **Réglages → Assistant IA**.
+- **Google Gemini (gratuit)** : créez une clé sur aistudio.google.com, collez-la, puis « Tester ». Si le modèle par défaut n'existe plus, utilisez « Lister les modèles ».
+- **Groq** ou **OpenRouter** (modèles `:free`) : même principe.
+- **Ollama** : 100 % local, il faut une machine assez puissante sur le réseau et `OLLAMA_ORIGINS=*`.
+
+Les offres gratuites peuvent utiliser les échanges pour entraîner leurs modèles.
+
 ## Recharge de véhicule électrique
 
 Dans l'onglet Économies, pour un véhicule électrique (km/an, consommation, courant de charge, rendement) :
