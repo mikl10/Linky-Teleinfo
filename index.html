@@ -343,7 +343,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07h</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07i</div>
 </section>
 </main>
 
@@ -359,7 +359,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="2026-12-07h";
+const APPV="2026-12-07i";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -717,7 +717,7 @@ const fracIn=(st,h,fn)=>{let n=0,k=0;for(let m=0;m<h*60;m+=5){n++;if(fn(todayAt(
 function evCalc(c){const km=+c.evKm||0;if(!km)return null;const net=km/100*(+c.evCons||17),eff=(+c.evEff||85)/100,wall=net/eff,amp=+c.evAmp||13,kw=amp*230/1000,day=wall/365,hours=day/kw,d=disc(c);
  const st=hm(c.evStart)??nightStart(c),maxH=+c.evMaxH||5,chH=Math.min(hours,maxH),short=Math.max(0,hours-maxH)*kw*365;
  const fHC=fracIn(st,chH,t=>isHC(t,c)),fT=fracIn(st,chH,t=>isTempoHC(t,c));
- const tp=col=>fT*c[col+"HC"]+(1-fT)*c[col+"HP"],tAvg=(300*tp("bleu")+43*tp("blanc"))/343; // Tempo : on saute les 22 jours rouges
+ const tp=col=>fT*c[col+"HC"]+(1-fT)*c[col+"HP"],tAvg=(300*tp("bleu")+43*tp("blanc")+22*tp("rouge"))/365; // Tempo : recharge tous les jours, rouges compris
  const cost={BASE:wall*c.prixBase*d,HCHP:wall*(fHC*c.prixHc+(1-fHC)*c.prixHp)*d,TEMPO:wall*tAvg*d};
  return{km,net,wall,amp,kw,va:amp*230,day,hours,st,maxH,chH,short,fHC,fT,cost,per100:Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v/km*100]))};}
 // risque de dépassement : seulement pendant la fenêtre de recharge de nuit
@@ -736,7 +736,7 @@ async function renderEV(R){const out=$("ev-out"),c=cfg(),ev=evCalc(c);if(!ev){ou
  <li><span>Coût de la recharge</span><span><b class="ye">${eur(ev.cost[c.type]||ev.cost.HCHP,0)}/an</b><br><span class="xs mu">${eur(ev.per100[c.type]||ev.per100.HCHP)} / 100 km en ${typeLabel(c.type)}${c.type!=="BASE"?", charge en heures creuses":""}</span></span></li>
  ${ev.short>0?`<li><span class="rd">⚠ Pas assez de temps</span><span>${nf(ev.hours,1)} h nécessaires par nuit pour ${ev.maxH} h prévues : ${nf(ev.short,0)} kWh/an à recharger ailleurs (16 A, nuits plus longues ou le week-end).</span></li>`:""}
  ${(c.type==="TEMPO"?ev.fT:ev.fHC)<.99?`<li><span class="rd">⚠ Heures pleines</span><span>Une partie de la charge tombe hors heures creuses : avancez le début de charge.</span></li>`:""}</ul>
- ${best?`<div class="lbl" style="margin:14px 0 2px">Meilleure option avec la voiture</div>`+best.map((o,i)=>`<div class="offer${i===0?" best":""}"><div><div class="n">${o.name}${i===0?'<span class="tag g">le moins cher</span>':""}${o.id===c.type?'<span class="tag c">actuel</span>':""}</div><div class="xs mu">maison ${eur(o.yr,0)} + voiture ${eur(o.ev,0)} · ${eur(ev.per100[o.id])}/100 km</div></div><div class="p"><b>${eur(o.all,0)}</b><div class="xs ${o===cur?"mu":o.all<cur.all?"gn":"rd"}">${o===cur?"/ an":(o.all<cur.all?"−":"+")+eur(Math.abs(o.all-cur.all),0)+" / an"}</div></div></div>`).join("")+`<div class="hint" style="margin-top:6px">Tempo : recharge en heures creuses en évitant les 22 jours rouges (batterie suffisante pour sauter ces jours-là).</div>`:""}
+ ${best?`<div class="lbl" style="margin:14px 0 2px">Meilleure option avec la voiture</div>`+best.map((o,i)=>`<div class="offer${i===0?" best":""}"><div><div class="n">${o.name}${i===0?'<span class="tag g">le moins cher</span>':""}${o.id===c.type?'<span class="tag c">actuel</span>':""}</div><div class="xs mu">maison ${eur(o.yr,0)} + voiture ${eur(o.ev,0)} · ${eur(ev.per100[o.id])}/100 km</div></div><div class="p"><b>${eur(o.all,0)}</b><div class="xs ${o===cur?"mu":o.all<cur.all?"gn":"rd"}">${o===cur?"/ an":(o.all<cur.all?"−":"+")+eur(Math.abs(o.all-cur.all),0)+" / an"}</div></div></div>`).join("")+`<div class="hint" style="margin-top:6px">Tempo : recharge tous les jours de la même façon, jours rouges compris (300 bleus, 43 blancs, 22 rouges). La nuit, les heures creuses rouges restent bon marché ; seule la part de recharge qui déborde en heures pleines coûte cher ces jours-là.</div>`:""}
  <div class="lbl" style="margin:14px 0 4px">Mon abonnement tiendra-t-il ? (${hcFmt(ev.st)} → ${hcFmt(ev.st+ev.maxH*60)})</div><div id="ev-risk" class="skel">Analyse de vos pics de puissance la nuit…</div>`;
  const rk=evRisk(c,ev,await loadEvPw()),el=$("ev-risk");if(!el)return ev;if(!rk){el.textContent="Pas assez de données de puissance.";return ev;}el.className="";
  const sub=rk.sub/1000,cur2=rk.byAmp.find(x=>x.a===ev.amp),up=KVA_LEVELS.find(l=>l>sub),da=c.remiseAbo?disc(c):1,upCost=up&&TRV.abo[up]&&TRV.abo[c.kvaEff]?(TRV.abo[up]-TRV.abo[c.kvaEff])*12*da:null;
