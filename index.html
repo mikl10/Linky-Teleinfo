@@ -343,7 +343,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07f</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07g</div>
 </section>
 </main>
 
@@ -359,7 +359,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="2026-12-07f";
+const APPV="2026-12-07g";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -517,11 +517,12 @@ function refreshCore(){if(!coreBusy)coreBusy=(async()=>{const btn=$("btn-refresh
 /* ================= Temps réel ================= */
 const kvaFromIsousc=a=>{const n=+a;if(!(n>0))return null;if(ISOUSC_TO_KVA[n])return ISOUSC_TO_KVA[n];return Math.round(n*230/1000);};
 function colVA(va){const t=Math.min(1,Math.max(0,va/(subscribedVA||6000)));return t<.5?"#22c55e":t<.7?"#a3d13a":t<.85?"#f59e0b":"#ef4444";}
-let isoAt=0;
+let isoAt=0,liveStep=0;
 async function updateLive(){const c=cfg(),m=M(),fs=await fields();
  const [r,ii]=await Promise.all([q(`SELECT last("TIC_PAPP") FROM "${m}" WHERE time > now() - 1d`),fs.has("TIC_IINST")?q(`SELECT last("TIC_IINST") FROM "${m}" WHERE time > now() - 1h`):null]);
  if(Date.now()-isoAt>3e5){isoAt=Date.now();const ef=FIELDS.filter(([f])=>fs.has(f)).map(([f])=>f);const want=["TIC_ISOUSC",...ef].filter(f=>!fs.size||fs.has(f));
   const rr=await Promise.all(want.map(f=>q(`SELECT last("${f}") FROM "${m}" WHERE time > now() - 7d`)));
+  const cn=await q(`SELECT count("TIC_PAPP") FROM "${m}" WHERE time > now() - 2h`);const n=cn&&cn.values[0]?+cn.values[0][1]:0;if(n>1)liveStep=7200/n;
   let idx=0;want.forEach((f,i)=>{const v=rr[i]&&rr[i].values[0]?rr[i].values[0][1]:null;if(v==null)return;if(f==="TIC_ISOUSC"){const a=parseFloat(v);if(a>0&&a<=180){subscribedA=a;subscribedVA=(kvaFromIsousc(a)||6)*1000;try{localStorage.setItem("teleinfo_sub",JSON.stringify([a,subscribedVA]));}catch(e){}}}else idx+=+v;});
   if(view==="set")trvBox();$("m-isous").textContent=subscribedVA?(subscribedVA/1000)+" kVA ("+subscribedA+" A)":"--";if(idx)$("m-index").textContent=nf(idx/1000,0)+" kWh";}
  let ptec=null;if(fs.has("TIC_PTEC")){const p=await q(`SELECT last("TIC_PTEC") FROM "${m}" WHERE time > now() - 1d`);ptec=p&&p.values[0]?String(p.values[0][1]):null;}
@@ -533,7 +534,8 @@ async function updateLive(){const c=cfg(),m=M(),fs=await fields();
  $("l-papp").textContent=Math.round(papp).toLocaleString("fr-FR");
  const g=$("l-gauge");g.style.width=Math.min(100,ratio*100).toFixed(1)+"%";g.style.background=colVA(papp);
  const amp=ii&&ii.values[0]?ii.values[0][1]:null;$("l-pct").textContent=pct(ratio)+" de "+(sub/1000)+" kVA"+(amp!=null?" · "+amp+" A / "+(subscribedA||30)+" A":"");
- $("l-rate").innerHTML=age>180?`<span class="rd">⚠ donnée vieille de ${Math.round(age/60)} min</span>`:`≈ <b style="color:var(--ye)">${eur(papp/1000*price)}</b> / heure à ce rythme`;}
+ const lim=Math.max(180,liveStep*2+60),mn=Math.round(age/60);
+ $("l-rate").innerHTML=age>lim?`<span class="rd">⚠ pas de nouvelle mesure depuis ${mn} min</span>`:`≈ <b style="color:var(--ye)">${eur(papp/1000*price)}</b> / heure à ce rythme`+(age>=90?` <span class="mu">· mesure d'il y a ${mn} min</span>`:"");}
 
 /* ================= Graphiques ================= */
 Chart.defaults.color="#8b95a3";Chart.defaults.font.family="-apple-system,BlinkMacSystemFont,'SF Pro Text',Roboto,sans-serif";Chart.defaults.font.size=11;
