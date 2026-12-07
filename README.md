@@ -14,10 +14,27 @@ Un seul fichier : `index.html` (Chart.js chargé depuis un CDN).
 | **Économies** | Comparateur Base / HP-HC / Tempo calculé heure par heure sur **votre** consommation réelle (30 j, 90 j, 12 mois), pistes d'économies personnalisées chiffrées en €/an, gestes utiles. |
 | **Réglages** | Prix, remise, abonnements, plages HC (détection automatique et vérification), budget, connexion InfluxDB, diagnostic. |
 
+## Recharge de véhicule électrique
+
+Dans l'onglet Économies, pour un véhicule électrique (km/an, consommation, courant de charge, rendement) :
+- le coût annuel et le coût aux 100 km de la recharge selon l'option tarifaire ;
+- la meilleure option tarifaire une fois la voiture comptée ;
+- un test nuit par nuit, à partir de vos pics de puissance pendant les heures creuses sur 30 jours, qui indique si l'abonnement tient la charge à 8, 10, 13 ou 16 A.
+
+## Rapidité
+
+La page s'affiche immédiatement avec les dernières données gardées sur le téléphone (cache local). Elle ne redemande ensuite à InfluxDB que les dernières heures. Chart.js est inclus dans le dépôt (`vendor/`).
+
+## Message Safari « Cette connexion n'est pas sécurisée »
+
+Safari l'affiche pour les pages en `http`. Deux solutions :
+- le désactiver dans Réglages → Apps → Safari (option d'avertissement de connexion non sécurisée, selon la version d'iOS) ;
+- servir la page **et** InfluxDB en https derrière un même reverse proxy (Caddy, nginx, ou `tailscale serve`, qui fournit un certificat valide).
+
 ## Données attendues (measurement `mqtt_consumer` par défaut)
 
 - Index (Wh) : `TIC_BASE`, ou `TIC_HCHC` / `TIC_HCHP`, ou Tempo `TIC_BBRHCJB`, `TIC_BBRHPJB`, `TIC_BBRHCJW`, `TIC_BBRHPJW`, `TIC_BBRHCJR`, `TIC_BBRHPJR`
-- `TIC_PAPP` (VA), `TIC_ISOUSC` (A), et si disponible `TIC_PTEC`
+- `TIC_PAPP` (VA), `TIC_ISOUSC` (A), et si disponibles `TIC_IINST` (A), `TIC_ADPS` (dépassements de puissance), `TIC_PTEC`
 
 ## Installation sur iPhone
 
