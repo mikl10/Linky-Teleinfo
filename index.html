@@ -15,6 +15,7 @@
 <script>
 // Affiche toute erreur JavaScript dans un bandeau (diagnostic sur iPhone)
 (function(){function show(m){var b=document.getElementById("errbar");if(!b){b=document.createElement("div");b.id="errbar";b.style.cssText="position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:99;background:#7f1d1d;color:#fff;font:12px -apple-system,sans-serif;padding:8px 10px;border-radius:10px;white-space:pre-wrap";b.onclick=function(){b.remove();};(document.body||document.documentElement).appendChild(b);}b.textContent=(b.textContent?b.textContent+"\n":"⚠ Erreur (touchez pour fermer) :\n")+m;}
+window.showErr=show;
 window.addEventListener("error",function(e){show((e.message||"erreur")+(e.lineno?" (ligne "+e.lineno+")":""));});
 window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Promesse : "+(r&&r.message?r.message:String(r)));});})();
 </script>
@@ -118,7 +119,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
 </head>
 <body>
 <header class="top">
-  <div><h1>⚡ Ma conso Linky</h1><div class="sub"><span class="sd" id="sd"></span><span id="upd">Connexion…</span></div></div>
+  <div><h1>⚡ Ma conso Linky</h1><div class="sub"><span class="sd" id="sd"></span><span id="upd">Connexion…</span></div><div class="sub" id="where" style="font-size:.68rem;opacity:.8"></div></div>
   <button class="ib" id="btn-refresh" aria-label="Actualiser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
 </header>
 <div id="banner" class="banner" hidden></div>
@@ -336,7 +337,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
     <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
     <pre id="raw-pre" hidden></pre>
   </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07c</div>
+  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.<br>Version 2026-12-07d</div>
 </section>
 </main>
 
@@ -352,7 +353,7 @@ pre{font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;o
 
 <script>
 "use strict";
-const APPV="2026-12-07c";
+const APPV="2026-12-07d";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -533,7 +534,8 @@ Chart.defaults.color="#8b95a3";Chart.defaults.font.family="-apple-system,BlinkMa
 Chart.defaults.borderColor="#232831";Chart.defaults.animation={duration:250};Chart.defaults.maintainAspectRatio=false;Chart.defaults.plugins.legend.display=false;
 Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"rgba(20,23,28,.96)",borderColor:"#313844",borderWidth:1,padding:10,cornerRadius:10,boxPadding:4,titleFont:{weight:"600",size:12},bodyFont:{size:12},footerFont:{weight:"600",size:12}});
 const charts={};
-function mk(id,conf){if(charts[id])charts[id].destroy();const el=$(id);if(!el)return null;return charts[id]=new Chart(el,conf);}
+function mk(id,conf){try{if(charts[id]){charts[id].destroy();delete charts[id];}const el=$(id);if(!el)return null;if(!window.Chart)throw new Error("Chart.js non chargé");return charts[id]=new Chart(el,conf);}
+ catch(e){window.showErr&&window.showErr("Graphique "+id+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));return null;}}
 const fmtV=(v,u)=>u==="e"?eur(v,v<1?3:2):kwh(v,v<10?2:1);
 const fmtAx=(v,u)=>u==="e"?nf(v,v<1&&v>0?2:0)+" €":nf(v,v<10&&v>0?1:0);
 function stackSets(bins,u){return KORDER.filter(k=>bins.some(b=>(b.s[k]||0)>0)).map(k=>({label:KM[k].l,data:bins.map(b=>u==="e"?(b.c[k]||0):(b.s[k]||0)),backgroundColor:KM[k].c,borderRadius:2,stack:"a",maxBarThickness:26,categoryPercentage:.86,barPercentage:.92}));}
@@ -582,7 +584,8 @@ function histBins(range,shift=0){const now=Date.now(),t0=startOfDay();
  if(range==="7j"){const a=addDays(t0,-6-7*shift),b=addDays(t0,1-7*shift);return D.h.filter(x=>x.t>=a&&x.t<b);}
  if(range==="30j"){const a=addDays(t0,-29-30*shift),b=addDays(t0,1-30*shift);return D.d.filter(x=>x.t>=a&&x.t<b);}
  const ms=months(12);let i=0;while(i<ms.length-1&&ms[i].k===0)i++;return ms.slice(i);}
-async function renderHist(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<button data-r="${k}" class="${k===hRange?"on":""}">${l}</button>`).join("");
+async function renderHist(){try{await renderHist0();}catch(e){window.showErr&&window.showErr("Historique : "+e.message);}}
+async function renderHist0(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<button data-r="${k}" class="${k===hRange?"on":""}">${l}</button>`).join("");
  const bins=histBins(hRange),A=agg(bins),u=hUnit;
  const days=hRange==="24h"?1:hRange==="7j"?7:hRange==="30j"?Math.max(1,bins.length):Math.max(1,bins.reduce((n,b)=>n+b.n,0));
  $("hs-k").textContent=kwh(A.k,A.k<100?1:0);$("hs-e").textContent=eur(A.cost);$("hs-avg").textContent=kwh(A.k/days,1)+" · "+eur(A.cost/days);
@@ -807,11 +810,12 @@ async function rawRead(){const pre=$("raw-pre"),s=ix();pre.hidden=false;const L=
 let view="home";
 function go(v){view=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
  try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo(0,0);renderView();}
-function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist")renderHist();else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh)fillForm();}catch(e){console.error(e);}}
+function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist")renderHist();else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh)fillForm();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
 
 /* ================= Démarrage ================= */
 async function fullRefresh(){isoAt=0;D.peak=null;evPw=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();await refreshCore();if(view==="eco")await renderEco();toast("Actualisé");}
 async function init(){
+ $("where").textContent="v"+APPV+" · "+location.host+location.pathname;
  renderGestes();fillForm();
  FORM.forEach(([id])=>$(id)&&$(id).addEventListener("change",onCfg));
  $("tabbar").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
