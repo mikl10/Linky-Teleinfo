@@ -395,7 +395,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="2026-12-08a";
+const APPV="07-12-2026k";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -969,7 +969,7 @@ function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view=
 async function fullRefresh(){isoAt=0;D.peak=null;evPw=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();await refreshCore();if(view==="eco")await renderEco();toast("Actualisé");}
 function renderAbout(){const a=$("about");if(!a)return;a.innerHTML=`<li><span>Version</span><span><b class="ye">${APPV}</b></span></li>
  <li><span>Adresse</span><span style="word-break:break-all">${location.origin+location.pathname}</span></li>
- <li><span>Fichier du</span><span>${document.lastModified}</span></li>
+ <li><span>Fichier du</span><span>${(()=>{const d=new Date(document.lastModified);return isNaN(d)?document.lastModified:d.toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});})()}</span></li>
  <li><span>Graphiques</span><span>${window.Chart?"Chart.js "+Chart.version+" ✓":"<b class='rd'>non chargés</b>"}</span></li>`;}
 // compare la version affichée avec celle du fichier présent sur le serveur, et recharge si besoin
 async function checkUpdate(manual){const h=$("upd-hint");try{const r=await fetch(location.pathname+"?nocache="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/const APPV="([^"]+)"/.exec(t);
