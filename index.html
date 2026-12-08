@@ -464,7 +464,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="08-12-2026g";
+const APPV="08-12-2026h";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -534,8 +534,9 @@ function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async(
 /* ================= InfluxDB ================= */
 let lastNetErr=null,lastOk=0,fieldSet=null;
 function ix(){const c={...DEF,...stored()};let url=(c.influxUrl||DEF.influxUrl).replace(/\/+$/,"");if(!/^https?:\/\//i.test(url))url="http://"+url;
- // page en https : une base en http serait bloquée par le navigateur → relais influx.php posé à côté de la page (même adresse, même certificat)
- let relay=false;if(location.protocol==="https:"&&(/^http:\/\//i.test(url)||/:8443$/.test(url))){url=location.origin+location.pathname.replace(/[^/]*$/,"")+"influx.php";relay=true;}return{url,relay,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
+ // page en https : une base en http serait bloquée par le navigateur → même hôte, port 8443 (proxy inversé https)
+ // (relais PHP facultatif : saisir l'adresse de influx.php comme URL)
+ if(location.protocol==="https:"&&/^http:\/\//i.test(url))url="https://"+location.hostname+":8443";const relay=/\.php$/i.test(url);return{url,relay,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
 const M=()=>ix().meas;
 let lastQErr=null;
 async function rawQ(sql,timeout=20000){const R=await rawQ0(sql,timeout);if(R.err)lastQErr={at:Date.now(),err:R.err,sql:sql.slice(0,120)};return R;}
