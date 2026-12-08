@@ -46,6 +46,20 @@ Safari l'affiche pour les pages en `http`. Deux solutions :
 - le désactiver dans Réglages → Apps → Safari (option d'avertissement de connexion non sécurisée, selon la version d'iOS) ;
 - servir la page **et** InfluxDB en https derrière un même reverse proxy (Caddy, nginx, ou `tailscale serve`, qui fournit un certificat valide).
 
+## Accès en HTTPS avec Tailscale (recommandé)
+
+Cette méthode supprime l'avertissement Safari et l'écran noir à l'ouverture depuis l'écran d'accueil. La page devient aussi accessible hors de chez vous.
+
+1. Installez Tailscale sur le NAS (Centre de paquets) et sur l'iPhone, avec le même compte.
+2. Dans la console Tailscale, onglet **DNS**, activez **MagicDNS** et **HTTPS Certificates**.
+3. Dans le Planificateur de tâches du NAS, créez une tâche déclenchée au démarrage, utilisateur root :
+   ```sh
+   TS=/var/packages/Tailscale/target/bin/tailscale
+   $TS serve --bg --https=443 http://127.0.0.1:80
+   $TS serve --bg --https=8443 http://127.0.0.1:8086
+   ```
+4. Ouvrez `https://<nom-du-nas>.<tailnet>.ts.net/teleinfo/index.html`. La page utilise alors automatiquement `https://<même nom>:8443` pour InfluxDB.
+
 ## Données attendues (measurement `mqtt_consumer` par défaut)
 
 - Index (Wh) : `TIC_BASE`, ou `TIC_HCHC` / `TIC_HCHP`, ou Tempo `TIC_BBRHCJB`, `TIC_BBRHPJB`, `TIC_BBRHCJW`, `TIC_BBRHPJW`, `TIC_BBRHCJR`, `TIC_BBRHPJR`
