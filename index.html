@@ -407,7 +407,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="08-12-2026a";
+const APPV="08-12-2026b";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1003,7 +1003,7 @@ function aiInit(){$("ai-fab").onclick=aiOpen;$("ai-close").onclick=aiClose;$("ai
   try{const t=await aiCall([{role:"user",content:"Réponds juste « OK » suivi de ma consommation d'hier en kWh."}]);h.textContent="✓ "+t.replace(/<think>[\s\S]*?<\/think>/g,"").trim().slice(0,160);}catch(e){h.textContent="⚠ "+e.message;}};}
 
 let view="home";
-function go(v){view=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+function go(v){view=v;if(v==="set")renderAbout();document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
  try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo(0,0);renderView();}
 function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist")renderHist();else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh)fillForm();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
 
@@ -1012,7 +1012,13 @@ async function fullRefresh(){isoAt=0;D.peak=null;evPw=null;localStorage.removeIt
 function renderAbout(){const a=$("about");if(!a)return;a.innerHTML=`<li><span>Version</span><span><b class="ye">${APPV}</b></span></li>
  <li><span>Adresse</span><span style="word-break:break-all">${location.origin+location.pathname}</span></li>
  <li><span>Fichier du</span><span>${(()=>{const d=new Date(document.lastModified);return isNaN(d)?document.lastModified:d.toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});})()}</span></li>
- <li><span>Graphiques</span><span>${window.Chart?"Chart.js "+Chart.version+" ✓":"<b class='rd'>non chargés</b>"}</span></li>`;}
+ <li><span>Graphiques</span><span>${window.Chart?"Chart.js "+Chart.version+" ✓":"<b class='rd'>non chargés</b>"}</span></li>
+ <li><span>Mode</span><span>${matchMedia("(display-mode: standalone)").matches||navigator.standalone?"app écran d'accueil":"navigateur"}</span></li>
+ <li><span>Dernière ouverture</span><span>${loadTiming()}</span></li>`;}
+// temps de chargement : attente du serveur (réseau) vs affichage (page) — pour diagnostiquer la page blanche
+function loadTiming(){try{const n=performance.getEntriesByType("navigation")[0];if(!n)return "—";const f=v=>v>=1000?nf(v/1000,1)+" s":Math.round(v)+" ms";
+ const net=n.responseEnd,conn=n.connectEnd-n.fetchStart,wait=n.responseStart-n.requestStart,dom=n.domContentLoadedEventEnd-n.responseEnd;
+ return `réseau ${f(net)}${net>3000?` <span class="rd">(connexion ${f(conn)}, réponse ${f(wait)})</span>`:""} · affichage ${f(Math.max(0,dom))}`;}catch(e){return "—";}}
 // compare la version affichée avec celle du fichier présent sur le serveur, et recharge si besoin
 async function checkUpdate(manual){const h=$("upd-hint");try{const r=await fetch(location.pathname+"?nocache="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/const APPV="([^"]+)"/.exec(t);
  if(!m){if(manual)h.textContent="Impossible de lire la version du fichier sur le serveur.";return;}
