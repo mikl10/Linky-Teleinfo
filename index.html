@@ -411,7 +411,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
       <div class="fg"><label>Mot de passe</label><input id="f-pass" type="password" autocomplete="off"></div>
     </div>
     <button class="btn pri" id="b-test">Tester la connexion</button>
-    <div class="hint" id="influx-hint">La page interroge InfluxDB directement depuis le téléphone : il faut être sur le même réseau (ou VPN) et que CORS soit autorisé sur InfluxDB.</div>
+    <div class="hint" id="influx-hint">La page interroge InfluxDB directement depuis le téléphone : il faut être sur le même réseau (ou VPN). Page ouverte en https : InfluxDB est joint en https sur le port 8443 (proxy inversé du NAS).</div>
   </div>
 
   <div class="card form" id="c-ai">
@@ -464,7 +464,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026a";
+const APPV="09-12-2026b";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -499,7 +499,7 @@ let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add(
 const LS="teleinfo_config";
 const DEF={type:"AUTO",showTempo:"auto",cfgVer:2,prixBase:.2001,prixHp:.2142,prixHc:.1589,hcRanges:"01:30-07:30, 12:30-14:30",hcManual:false,aboBase:0,aboHchp:0,aboTempo:0,tarifMode:"TRV",kva:"auto",evKm:15000,evCons:17,evAmp:13,evEff:85,evStart:"",evMaxH:5,hcRangesEte:"",hcTempo:"22:00-06:00",remise:0,remiseAbo:false,
  bleuHC:.1356,bleuHP:.1654,blancHC:.1536,blancHP:.1921,rougeHC:.1615,rougeHP:.7295,budget:0,tarifsUpdatedAt:null,
- influxUrl:"http://192.168.10.10:8086",influxDb:"teleinfo",influxMeas:"mqtt_consumer",influxUser:"",influxPass:""};
+ influxUrl:location.protocol==="https:"?"https://"+location.hostname+":8443":"http://192.168.10.10:8086",influxDb:"teleinfo",influxMeas:"mqtt_consumer",influxUser:"",influxPass:""};
 const stored=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){return{};}};
 const store=o=>{try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}};
 let autoType=null,autoAt=0,subscribedVA=null,subscribedA=null;
@@ -518,6 +518,7 @@ const FORM=[["f-url","influxUrl","s"],["f-db","influxDb","s"],["f-meas","influxM
 const CONN=new Set(["f-url","f-db","f-meas","f-user","f-pass"]);
 const num=v=>{const n=parseFloat(String(v).replace(",",".").replace(/\s/g,""));return isFinite(n)?n:0;};
 function fillForm(){const c={...DEF,...stored()};if(c.rawType)delete c.rawType;FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;e.value=t==="b"?(c[k]?"1":"0"):t==="n"?String(c[k]??0).replace(".",","):(c[k]??"");});
+ if(location.protocol==="https:"&&$("f-url"))$("f-url").value=ix().url; // adresse réellement utilisée
  $("tariffs-hint").textContent=c.tarifsUpdatedAt?"Dernière mise à jour : "+c.tarifsUpdatedAt:"";trvBox();hcHint();}
 function trvBox(){const c=cfg(),trv=c.tarifMode!=="CUSTOM";$("custom-prices").hidden=trv;const b=$("trv-box");if(!trv){b.innerHTML="";return;}const r=c.remise?` <span class="gn">(−${nf(c.remise,c.remise%1?1:0)} % HT)</span>`:"";
  b.innerHTML=`<ul class="list"><li><span>Grille</span><span>Tarif Bleu EDF au ${TRV.date}, ${c.kvaEff} kVA</span></li>
