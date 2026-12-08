@@ -464,7 +464,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="08-12-2026f";
+const APPV="08-12-2026g";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -499,7 +499,7 @@ let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add(
 const LS="teleinfo_config";
 const DEF={type:"AUTO",showTempo:"auto",cfgVer:2,prixBase:.2001,prixHp:.2142,prixHc:.1589,hcRanges:"01:30-07:30, 12:30-14:30",hcManual:false,aboBase:0,aboHchp:0,aboTempo:0,tarifMode:"TRV",kva:"auto",evKm:15000,evCons:17,evAmp:13,evEff:85,evStart:"",evMaxH:5,hcRangesEte:"",hcTempo:"22:00-06:00",remise:0,remiseAbo:false,
  bleuHC:.1356,bleuHP:.1654,blancHC:.1536,blancHP:.1921,rougeHC:.1615,rougeHP:.7295,budget:0,tarifsUpdatedAt:null,
- influxUrl:location.protocol==="https:"?"https://"+location.hostname+":8443":"http://192.168.10.10:8086",influxDb:"teleinfo",influxMeas:"mqtt_consumer",influxUser:"",influxPass:""};
+ influxUrl:"http://192.168.10.10:8086",influxDb:"teleinfo",influxMeas:"mqtt_consumer",influxUser:"",influxPass:""};
 const stored=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){return{};}};
 const store=o=>{try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}};
 let autoType=null,autoAt=0,subscribedVA=null,subscribedA=null;
@@ -534,14 +534,14 @@ function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async(
 /* ================= InfluxDB ================= */
 let lastNetErr=null,lastOk=0,fieldSet=null;
 function ix(){const c={...DEF,...stored()};let url=(c.influxUrl||DEF.influxUrl).replace(/\/+$/,"");if(!/^https?:\/\//i.test(url))url="http://"+url;
- // page en https : une base en http serait bloquée par le navigateur → même hôte, port 8443 (proxy https)
- if(location.protocol==="https:"&&/^http:\/\//i.test(url))url="https://"+location.hostname+":8443";return{url,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
+ // page en https : une base en http serait bloquée par le navigateur → relais influx.php posé à côté de la page (même adresse, même certificat)
+ let relay=false;if(location.protocol==="https:"&&(/^http:\/\//i.test(url)||/:8443$/.test(url))){url=location.origin+location.pathname.replace(/[^/]*$/,"")+"influx.php";relay=true;}return{url,relay,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
 const M=()=>ix().meas;
 let lastQErr=null;
 async function rawQ(sql,timeout=20000){const R=await rawQ0(sql,timeout);if(R.err)lastQErr={at:Date.now(),err:R.err,sql:sql.slice(0,120)};return R;}
 async function rawQ0(sql,timeout){const s=ix();const p=new URLSearchParams({db:s.db,q:sql});if(s.user)p.set("u",s.user);if(s.pass)p.set("p",s.pass);
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),timeout);
- try{const r=await fetch(s.url+"/query?"+p,{signal:ac.signal});const t=await r.text();if(!r.ok)return{err:"HTTP "+r.status+" "+t.slice(0,160),http:true};const j=JSON.parse(t);const e=j.error||(j.results&&j.results[0]&&j.results[0].error);if(e)return{err:e};return{ser:(j.results&&j.results[0]&&j.results[0].series)||[]};}
+ try{const r=await fetch(s.url+(s.relay?"?":"/query?")+p,{signal:ac.signal});const t=await r.text();if(!r.ok)return{err:"HTTP "+r.status+" "+t.slice(0,160),http:true};const j=JSON.parse(t);const e=j.error||(j.results&&j.results[0]&&j.results[0].error);if(e)return{err:e};return{ser:(j.results&&j.results[0]&&j.results[0].series)||[]};}
  catch(e){return{err:(e.name==="AbortError"?"délai dépassé":e.message),net:true};}finally{clearTimeout(tm);}}
 async function q(sql,timeout){const r=await rawQ(sql,timeout);if(r.err){console.warn(r.err,sql);if(r.net||r.http){lastNetErr=r.err;netStatus();}return null;}lastNetErr=null;lastOk=Date.now();netStatus();return r.ser[0]||null;}
 const srcKey=()=>{const s=ix();return s.url+"|"+s.db+"|"+s.meas;};

@@ -60,6 +60,10 @@ Cette méthode supprime l'avertissement Safari et l'écran noir à l'ouverture d
    ```
 4. Ouvrez `https://<nom-du-nas>.<tailnet>.ts.net/teleinfo/index.html`. La page utilise alors automatiquement `https://<même nom>:8443` pour InfluxDB.
 
+## Page en HTTPS : relais `influx.php`
+
+Quand la page est ouverte en `https`, elle interroge InfluxDB par le fichier `influx.php` posé à côté d'elle, sur la même adresse. Il n'y a donc qu'un seul port et un seul certificat. Ce relais est en lecture seule : il n'accepte que les requêtes SELECT et SHOW. Il faut que le PHP soit activé pour le serveur par défaut dans Web Station.
+
 ## Données attendues (measurement `mqtt_consumer` par défaut)
 
 - Index (Wh) : `TIC_BASE`, ou `TIC_HCHC` / `TIC_HCHP`, ou Tempo `TIC_BBRHCJB`, `TIC_BBRHPJB`, `TIC_BBRHCJW`, `TIC_BBRHPJW`, `TIC_BBRHCJR`, `TIC_BBRHPJR`
