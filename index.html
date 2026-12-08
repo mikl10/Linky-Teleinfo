@@ -129,6 +129,10 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 #ai-form{display:flex;gap:8px;align-items:flex-end;padding:8px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal));border-top:1px solid var(--bd);background:var(--card)}
 #ai-in{flex:1;resize:none;font-size:16px;line-height:1.35;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:10px 14px;max-height:120px;font-family:inherit}#ai-form .btn{border-radius:50%;width:44px;padding:0;flex:none}
 @media (hover:none) and (pointer:coarse){#btn-refresh{display:none}}
+.tbl{overflow-x:auto;margin-top:10px}.tbl table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}.tbl th{font-weight:600;color:var(--mu);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl tfoot td{border-bottom:0;font-weight:600}.tbl tr.cur td{color:var(--mu)}
+.csplit{font-size:.74rem;color:var(--mu);margin-top:2px}.csplit b{font-weight:600}
 </style>
 </head>
 <body>
@@ -159,14 +163,15 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   </div>
 
   <div class="tiles">
-    <div class="card tile"><div class="lbl">Aujourd'hui</div><div class="val"><span id="h-tk">--</span> <small>kWh</small></div><div class="eur" id="h-te">--</div><div class="cmp" id="h-tcmp"></div></div>
-    <div class="card tile"><div class="lbl">Hier</div><div class="val"><span id="h-yk">--</span> <small>kWh</small></div><div class="eur" id="h-ye">--</div><div class="cmp" id="h-ycmp"></div></div>
+    <div class="card tile"><div class="lbl">Aujourd'hui</div><div class="val"><span id="h-tk">--</span> <small>kWh</small></div><div class="eur" id="h-te">--</div><div class="csplit" id="h-tsplit"></div><div class="cmp" id="h-tcmp"></div></div>
+    <div class="card tile"><div class="lbl">Hier</div><div class="val"><span id="h-yk">--</span> <small>kWh</small></div><div class="eur" id="h-ye">--</div><div class="csplit" id="h-ysplit"></div><div class="cmp" id="h-ycmp"></div></div>
     <div class="card tile"><div class="lbl" id="h-mlbl">Ce mois</div><div class="val"><span id="h-mk">--</span> <small>kWh</small></div><div class="eur" id="h-me">--</div><div class="cmp" id="h-mcmp"></div></div>
     <div class="card tile"><div class="lbl">Fin de mois estimée</div><div class="val ye" id="h-proj">--</div><div class="cmp" id="h-projd"></div><div class="gauge" id="h-budg" hidden style="margin:6px 0 0"><i></i></div></div>
   </div>
 
   <div class="card">
     <div class="ch"><div class="lbl">Aujourd'hui, heure par heure</div><div class="lg" id="lg-today"></div></div>
+    <div class="seg mini" id="seg-tunit" style="margin:0 0 8px"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div>
     <div class="cc"><canvas id="c-today"></canvas></div>
     <div class="hint" style="margin-top:8px">Touchez une barre pour le détail. Pointillés = même heure hier.</div>
   </div>
@@ -203,6 +208,13 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <div class="card">
     <div class="ch"><div class="lbl" id="hc-title">Consommation</div><div class="seg mini" id="seg-unit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
     <div class="cc tall"><canvas id="c-hist"></canvas></div>
+  </div>
+  <div class="card" id="card-dcost">
+    <div class="ch"><div class="lbl" id="dc-title">Coût par jour</div><div class="xs mu" id="dc-avg"></div></div>
+    <div class="lg" id="lg-dcost" style="margin-bottom:6px"></div>
+    <div class="cc"><canvas id="c-dcost"></canvas></div>
+    <div class="tbl" id="dc-tbl"></div>
+    <div class="hint" id="dc-hint" style="margin-top:8px"></div>
   </div>
   <div class="card" id="card-power">
     <div class="ch"><div class="lbl">Puissance appelée</div><div class="xs mu" id="pw-max"></div></div>
@@ -297,7 +309,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
       <div class="fg"><label>Remise sur ce tarif (%)</label><input id="f-remise" inputmode="decimal" placeholder="ex : 10"></div>
       <div class="fg"><label>Remise appliquée à</label><select id="f-remabo"><option value="0">kWh seuls</option><option value="1">kWh + abo</option></select></div>
     </div>
-    <div class="hint">Exemple : offre TotalEnergies à −10 % sur le tarif réglementé → remise 10 %. Si votre contrat précise une remise sur le prix <b>HT</b> du kWh, la remise réelle TTC est un peu plus faible (≈ 7 à 8 % pour 10 %) : vérifiez sur votre facture.</div>
+    <div class="hint">La remise s'applique au prix <b>hors taxes</b> du kWh (comme l'offre TotalEnergies −10 % sur le tarif réglementé) : l'accise (30,62 €/MWh) et la TVA ne sont pas remisées. Une remise de 10 % HT fait donc baisser le prix TTC d'environ 8 %. Elle ne s'applique qu'à votre option actuelle.</div>
     <div id="trv-box"></div>
     <div id="custom-prices">
       <div class="f2">
@@ -395,7 +407,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="07-12-2026k";
+const APPV="08-12-2026a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -450,11 +462,11 @@ const CONN=new Set(["f-url","f-db","f-meas","f-user","f-pass"]);
 const num=v=>{const n=parseFloat(String(v).replace(",",".").replace(/\s/g,""));return isFinite(n)?n:0;};
 function fillForm(){const c={...DEF,...stored()};if(c.rawType)delete c.rawType;FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;e.value=t==="b"?(c[k]?"1":"0"):t==="n"?String(c[k]??0).replace(".",","):(c[k]??"");});
  $("tariffs-hint").textContent=c.tarifsUpdatedAt?"Dernière mise à jour : "+c.tarifsUpdatedAt:"";trvBox();hcHint();}
-function trvBox(){const c=cfg(),trv=c.tarifMode!=="CUSTOM";$("custom-prices").hidden=trv;const b=$("trv-box");if(!trv){b.innerHTML="";return;}const d=disc(c),da=c.remiseAbo?d:1,r=c.remise?` <span class="gn">(−${nf(c.remise,c.remise%1?1:0)} %)</span>`:"";
+function trvBox(){const c=cfg(),trv=c.tarifMode!=="CUSTOM";$("custom-prices").hidden=trv;const b=$("trv-box");if(!trv){b.innerHTML="";return;}const r=c.remise?` <span class="gn">(−${nf(c.remise,c.remise%1?1:0)} % HT)</span>`:"";
  b.innerHTML=`<ul class="list"><li><span>Grille</span><span>Tarif Bleu EDF au ${TRV.date}, ${c.kvaEff} kVA</span></li>
- <li><span>Base</span><span>${nf(c.prixBase*d,4)} €/kWh${r}<br><span class="xs mu">abo ${eur(c.aboBase*da)}/mois</span></span></li>
- <li><span>HP / HC</span><span>${nf(c.prixHp*d,4)} / ${nf(c.prixHc*d,4)} €${r}<br><span class="xs mu">abo ${eur(c.aboHchp*da)}/mois</span></span></li>
- <li><span>Tempo HP / HC</span><span>${c.tempoNA?"non disponible en "+c.kvaEff+" kVA":`bleu ${nf(c.bleuHP*d,4)} / ${nf(c.bleuHC*d,4)}<br>blanc ${nf(c.blancHP*d,4)} / ${nf(c.blancHC*d,4)}<br>rouge ${nf(c.rougeHP*d,4)} / ${nf(c.rougeHC*d,4)}<br><span class="xs mu">abo ${eur(c.aboTempo*da)}/mois</span>`}</span></li></ul>`;}
+ <li><span>Base</span><span>${nf(pe(c.prixBase,c,"BASE"),4)} €/kWh${c.type==="BASE"?r:""}<br><span class="xs mu">abo ${eur(c.aboBase*daFor(c,"BASE"))}/mois</span></span></li>
+ <li><span>HP / HC</span><span>${nf(pe(c.prixHp,c,"HCHP"),4)} / ${nf(pe(c.prixHc,c,"HCHP"),4)} €${c.type==="HCHP"?r:""}<br><span class="xs mu">abo ${eur(c.aboHchp*daFor(c,"HCHP"))}/mois</span></span></li>
+ <li><span>Tempo HP / HC</span><span>${c.tempoNA?"non disponible en "+c.kvaEff+" kVA":`bleu ${nf(pe(c.bleuHP,c,"TEMPO"),4)} / ${nf(pe(c.bleuHC,c,"TEMPO"),4)}<br>blanc ${nf(pe(c.blancHP,c,"TEMPO"),4)} / ${nf(pe(c.blancHC,c,"TEMPO"),4)}<br>rouge ${nf(pe(c.rougeHP,c,"TEMPO"),4)} / ${nf(pe(c.rougeHC,c,"TEMPO"),4)}<br><span class="xs mu">abo ${eur(c.aboTempo*daFor(c,"TEMPO"))}/mois${c.type==="TEMPO"?r:""}</span>`}</span></li></ul>`;}
 function readForm(){const o={...DEF,...stored()};FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;const v=e.value;o[k]=t==="n"?num(v):t==="b"?v==="1":String(v).trim();});o.influxUrl=(o.influxUrl||"").replace(/\/+$/,"");o.cfgVer=2;return o;}
 let svT;
 function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async()=>{const o=readForm();if(/^f-hc/.test(id))o.hcManual=true;store(o);toast("Enregistré ✓");trvBox();
@@ -495,6 +507,11 @@ let tempoCal={};try{tempoCal=JSON.parse(localStorage.getItem("teleinfo_tempocal"
 const saveTempoCal=()=>{try{localStorage.setItem("teleinfo_tempocal",JSON.stringify(tempoCal));}catch(e){}};
 function periodAt(t,c){if(c.type==="TEMPO")return COLK[tempoCal[tKey(t)]||0]+(isTempoHC(t,c)?"HC":"HP");if(c.type==="HCHP")return isHC(t,c)?"hc":"hp";return "base";}
 const disc=c=>1-(c.remise||0)/100;
+// La remise porte sur le prix HT du kWh, hors taxes : accise (30,62 €/MWh au 01/08/2026, ≤ 36 kVA) et TVA 20 %.
+// Prix TTC remisé = ((TTC/1,2 − accise) × (1 − r) + accise) × 1,2 = TTC × (1 − r) + 1,2 × accise × r
+const ACCISE=0.03062,TVA=1.2;
+const pe=(P,c,type=c.type)=>{const r=type===c.type?(c.remise||0)/100:0;return r?P*(1-r)+TVA*ACCISE*r:P;};
+const peSum=(cost,k,c,type=c.type)=>{const r=type===c.type?(c.remise||0)/100:0;return r?cost*(1-r)+TVA*ACCISE*r*k:cost;};
 const keyPrice=(k,c)=>(k==="base"?c.prixBase:k==="hc"?c.prixHc:k==="hp"?c.prixHp:c[k])||0;
 // remise : uniquement sur l'offre actuelle (les autres options sont comparées au tarif réglementé plein)
 const dFor=(c,type)=>type===c.type?disc(c):1,daFor=(c,type)=>c.remiseAbo?dFor(c,type):1;
@@ -515,7 +532,7 @@ async function energyRaw(from,bin,to){
   if(any)out.push({t,s});});
  return out;}
 // Coûts : chaque index est facturé à son prix (la période Base d'avant un changement de contrat reste au prix Base)
-function costify(raw,c){const d=disc(c);return raw.map(r=>{const b={t:r.t,k:0,cost:0,s:{},c:{}};for(const k in r.s){const v=r.s[k],e=v*keyPrice(k,c)*d;b.s[k]=v;b.c[k]=e;b.k+=v;b.cost+=e;}return b;});}
+function costify(raw,c){return raw.map(r=>{const b={t:r.t,k:0,cost:0,s:{},c:{}};for(const k in r.s){const v=r.s[k],e=v*pe(keyPrice(k,c),c);b.s[k]=v;b.c[k]=e;b.k+=v;b.cost+=e;}return b;});}
 async function energy(from,bin,c,to){const r=await energyRaw(from,bin,to);return r?costify(r,c):[];}
 function agg(bins){const o={k:0,cost:0,s:{},c:{},n:0};bins.forEach(b=>{if(b.k>0)o.n++;o.k+=b.k;o.cost+=b.cost;for(const z in b.s){o.s[z]=(o.s[z]||0)+b.s[z];o.c[z]=(o.c[z]||0)+b.c[z];}});return o;}
 
@@ -530,7 +547,7 @@ const showTempo=c=>c.showTempo==="1"||(c.showTempo!=="0"&&c.type==="TEMPO");
 async function updateTempoCard(){const c=cfg(),card=$("c-tempo");if(!showTempo(c)){card.hidden=true;return;}card.hidden=false;
  const [a,b]=await Promise.all([tempoDay("today"),tempoDay("tomorrow")]);
  [[a,"tp-today"],[b,"tp-tom"]].forEach(([d,id])=>{const t=TC[d&&d.codeJour!=null?d.codeJour:0]||TC[0],el=$(id),col=COLK[d&&d.codeJour||0];el.className="tday "+t.c;el.querySelector(".c").textContent=t.l;
-  $(id+"-p").textContent=d&&d.codeJour?`HP ${nf(c[col+"HP"]*disc(c),4)} · HC ${nf(c[col+"HC"]*disc(c),4)} €`:"pas encore connue";});}
+  $(id+"-p").textContent=d&&d.codeJour?`HP ${nf(pe(c[col+"HP"],c,"TEMPO"),4)} · HC ${nf(pe(c[col+"HC"],c,"TEMPO"),4)} €`:"pas encore connue";});}
 
 /* ================= Données principales ================= */
 const D={h:[],d:[],at:0,peak:null};
@@ -564,7 +581,7 @@ async function updateLive(){const c=cfg(),m=M(),fs=await fields();
   let idx=0;want.forEach((f,i)=>{const v=rr[i]&&rr[i].values[0]?rr[i].values[0][1]:null;if(v==null)return;if(f==="TIC_ISOUSC"){const a=parseFloat(v);if(a>0&&a<=180){subscribedA=a;subscribedVA=(kvaFromIsousc(a)||6)*1000;try{localStorage.setItem("teleinfo_sub",JSON.stringify([a,subscribedVA]));}catch(e){}}}else idx+=+v;});
   if(view==="set")trvBox();$("m-isous").textContent=subscribedVA?(subscribedVA/1000)+" kVA ("+subscribedA+" A)":"--";if(idx)$("m-index").textContent=nf(idx/1000,0)+" kWh";}
  let ptec=null;if(fs.has("TIC_PTEC")){const p=await q(`SELECT last("TIC_PTEC") FROM "${m}" WHERE time > now() - 1d`);ptec=p&&p.values[0]?String(p.values[0][1]):null;}
- const k=periodAt(Date.now(),c),price=keyPrice(k,c)*disc(c);
+ const k=periodAt(Date.now(),c),price=pe(keyPrice(k,c),c);
  $("l-period").textContent=c.type==="BASE"?"Base":KM[k].l;$("l-period").style.color=c.type==="BASE"?"var(--gn)":KM[k].c;
  $("m-opt").textContent=typeLabel(c.type)+(c.rawType==="AUTO"?" (auto)":"");$("m-per").textContent=(c.type==="BASE"?"Base":KM[k].l)+(ptec?" · TIC : "+ptec:"");$("m-price").textContent=nf(price,4)+" €"+(c.tarifMode!=="CUSTOM"?" (TRV"+(c.remise?" −"+nf(c.remise,c.remise%1?1:0)+" %":"")+")":"");
  if(!r||!r.values[0]){$("l-papp").textContent="--";$("l-rate").textContent="aucune donnée depuis 24 h";return;}
@@ -591,6 +608,13 @@ function legendHTML(bins){return KORDER.filter(k=>bins.some(b=>(b.s[k]||0)>0)).m
 function splitBar(o,u){const keys=KORDER.filter(k=>(o.s[k]||0)>0),tot=u==="e"?o.cost:o.k;if(keys.length<1||tot<=0)return "";
  return `<div class="pbar">${keys.map(k=>`<i style="width:${((u==="e"?o.c[k]:o.s[k])/tot*100).toFixed(1)}%;background:${KM[k].c}"></i>`).join("")}</div><div class="plab">${keys.map(k=>{const v=u==="e"?o.c[k]:o.s[k];return `<span><b style="color:${KM[k].c}">●</b> ${KM[k].s||KM[k].l} ${pct(v/tot)} · ${u==="e"?eur(v):kwh(v)}</span>`;}).join("")}</div>`;}
 
+// total affiché au-dessus de chaque barre empilée (si peu de barres)
+const totPlug={id:"tot",afterDatasetsDraw(ch){const o=ch.options.plugins.tot;if(!o||!o.on)return;const n=ch.data.labels.length;if(n>(o.max||16))return;
+ const metas=ch.getSortedVisibleDatasetMetas().filter(m=>m.type==="bar"),ctx=ch.ctx;ctx.save();ctx.font="600 10.5px -apple-system,BlinkMacSystemFont,sans-serif";ctx.fillStyle="#e8ecf1";ctx.textAlign="center";ctx.textBaseline="bottom";
+ for(let i=0;i<n;i++){let tot=0,top=Infinity,x=null;metas.forEach(m=>{const v=+ch.data.datasets[m.index].data[i]||0,el=m.data[i];tot+=v;if(el&&v>0){top=Math.min(top,el.y);x=el.x;}});if(x!=null&&tot>0)ctx.fillText(nf(tot,tot<10?2:tot<100?1:0),x,top-3);}
+ ctx.restore();}};
+const costSplit=o=>KORDER.filter(k=>(o.c[k]||0)>0.0005).map(k=>`<b style="color:${KM[k].c}">${KM[k].s||KM[k].l}</b> ${eur(o.c[k])}`).join(" · ");
+let tUnit="k";
 /* ================= Vue Accueil ================= */
 function monthBounds(t=Date.now()){const a=new Date(t);a.setDate(1);a.setHours(0,0,0,0);const b=new Date(a);b.setMonth(b.getMonth()+1);return[a.getTime(),b.getTime()];}
 function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
@@ -600,10 +624,10 @@ function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
  const projMonth=Mpast.cost+avgDay*(dim-dom+1)+aboFor(c);
  const Y365=agg(D.d.filter(b=>b.t>=addDays(t0,-365)&&b.t<t0));
  const full=Y365.n>=330,yearE=full?Y365.cost*365/Y365.n:avgDay*365,yearK=full?Y365.k*365/Y365.n:avgK*365;
- return{c,now,t0,m0,m1,pm0,A30,avgDay,avgK,projMonth,full,yearE,yearK,yearAbo:aboFor(c)*12,avgPrice:A30.k?A30.cost/A30.k:keyPrice(periodAt(now,c),c)*disc(c)};}
+ return{c,now,t0,m0,m1,pm0,A30,avgDay,avgK,projMonth,full,yearE,yearK,yearAbo:aboFor(c)*12,avgPrice:A30.k?A30.cost/A30.k:pe(keyPrice(periodAt(now,c),c),c)};}
 function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),Ys=agg(D.h.filter(b=>b.t>=y0&&b.t<now-864e5));
- $("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
+ $("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tsplit").innerHTML=costSplit(T);$("h-ysplit").innerHTML=costSplit(Y);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
  $("h-yk").textContent=nf(Y.k,2);$("h-ye").textContent=eur(Y.cost);$("h-ycmp").innerHTML=delta(Y.k,S.avgK,"vs moy. 30 j");
  const Mo=agg(D.d.filter(b=>b.t>=m0)),PMs=agg(D.d.filter(b=>b.t>=pm0&&b.t<pm0+(now-m0)));
  $("h-mlbl").textContent=new Date().toLocaleDateString("fr-FR",{month:"long"});$("h-mk").textContent=nf(Mo.k,0);$("h-me").textContent=eur(Mo.cost);$("h-mcmp").innerHTML=delta(Mo.k,PMs.k,"vs mois dernier");
@@ -616,10 +640,10 @@ function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  <li class="xs" style="display:block;color:var(--mu)">${S.full?"Calculé sur les 12 derniers mois réels.":"Extrapolé à partir des 30 derniers jours (ne tient pas compte des saisons : chauffage l'hiver…)."}</li>`:`<li><span>Pas encore assez de données</span><span></span></li>`;
  // graphe du jour
  const td=Array.from({length:24},()=>({k:0,cost:0,s:{},c:{}})),yd=Array(24).fill(0);
- D.h.forEach(b=>{const h=new Date(b.t).getHours();if(b.t>=t0){const o=td[h];o.k+=b.k;o.cost+=b.cost;for(const z in b.s){o.s[z]=(o.s[z]||0)+b.s[z];o.c[z]=(o.c[z]||0)+b.c[z];}}else if(b.t>=y0)yd[h]+=b.k;});
- const sets=stackSets(td,"k");sets.push({type:"line",label:"Hier",data:yd,borderColor:"rgba(232,236,241,.5)",borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});
+ D.h.forEach(b=>{const h=new Date(b.t).getHours();if(b.t>=t0){const o=td[h];o.k+=b.k;o.cost+=b.cost;for(const z in b.s){o.s[z]=(o.s[z]||0)+b.s[z];o.c[z]=(o.c[z]||0)+b.c[z];}}else if(b.t>=y0)yd[h]+=tUnit==="e"?b.cost:b.k;});
+ const sets=stackSets(td,tUnit);sets.push({type:"line",label:"Hier",data:yd,borderColor:"rgba(232,236,241,.5)",borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});
  $("lg-today").innerHTML=legendHTML(td);
- mk("c-today",{type:"bar",data:{labels:[...Array(24).keys()].map(h=>h+"h"),datasets:sets},options:barOpts("k",{cb:{title:i=>i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h"}})});}
+ mk("c-today",{type:"bar",data:{labels:[...Array(24).keys()].map(h=>h+"h"),datasets:sets},options:barOpts(tUnit,{cb:{title:i=>i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h"}})});}
 
 /* ================= Vue Historique ================= */
 const RANGES=[["24h","24 h"],["7j","7 jours"],["30j","30 jours"],["12m","12 mois"]];
@@ -641,7 +665,25 @@ async function renderHist0(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<butt
  const lab=b=>hRange==="24h"?p2(new Date(b.t).getHours())+"h":hRange==="7j"?fmtD(b.t)+" "+p2(new Date(b.t).getHours())+"h":hRange==="30j"?fmtD(b.t):MO[new Date(b.t).getMonth()]+" "+String(new Date(b.t).getFullYear()).slice(2);
  const o=barOpts(u);if(hRange==="7j"){o.scales.x.ticks.callback=function(v,i){const t=bins[i]&&bins[i].t;if(!t||new Date(t).getHours()!==0)return "";const d=new Date(t);return WD[d.getDay()].replace(".","")+" "+d.getDate();};o.scales.x.ticks.autoSkip=false;o.scales.x.ticks.maxTicksLimit=undefined;}
  mk("c-hist",{type:"bar",data:{labels:bins.map(lab),datasets:stackSets(bins,u)},options:o});
+ renderDayCost();
  const pc=$("card-power");if(hRange==="24h"||hRange==="7j"){pc.hidden=false;await renderPower(hRange==="24h"?"24h":"7d",hRange==="24h"?"5m":"30m");}else pc.hidden=true;}
+function renderDayCost(){const c=cfg(),t0=startOfDay(),m=hRange==="12m";
+ let bins=m?histBins("12m"):D.d.filter(b=>b.t>=addDays(t0,-(hRange==="30j"?29:6)));bins=bins.filter(b=>b.k>0);
+ $("dc-title").textContent=m?"Coût par mois":"Coût par jour";if(!bins.length){$("dc-tbl").innerHTML="";$("dc-avg").textContent="";return;}
+ const keys=KORDER.filter(k=>bins.some(b=>(b.c[k]||0)>0)),lab=b=>m?MO[new Date(b.t).getMonth()]:fmtD(b.t);
+ const o=barOpts("e");o.scales.y.grace="12%";o.plugins.tot={on:true,max:m?12:10};
+ if(!m&&bins.length>10){o.scales.x.ticks.maxTicksLimit=6;}
+ $("lg-dcost").innerHTML=legendHTML(bins);
+ mk("c-dcost",{type:"bar",data:{labels:bins.map(lab),datasets:stackSets(bins,"e")},options:o,plugins:[totPlug]});
+ const A=agg(bins),nd=m?Math.max(1,bins.reduce((n,b)=>n+b.n,0)):bins.filter(b=>b.t<t0).length||1,full=m?A:agg(bins.filter(b=>b.t<t0));
+ $("dc-avg").textContent="moy. "+eur(full.cost/nd)+" / jour";
+ const dl=b=>m?MO[new Date(b.t).getMonth()]+" "+String(new Date(b.t).getFullYear()).slice(2):(b.t===t0?"Auj.":fmtD(b.t));
+ const cell=v=>v>0.0005?nf(v,2):"–";
+ $("dc-tbl").innerHTML=`<table><thead><tr><th>${m?"Mois":"Jour"}</th>${keys.map(k=>`<th style="color:${KM[k].c}">${KM[k].s||KM[k].l}</th>`).join("")}<th>Total</th></tr></thead><tbody>`+
+  [...bins].reverse().map(b=>`<tr${!m&&b.t===t0?' class="cur"':""}><td>${dl(b)}</td>${keys.map(k=>`<td>${cell(b.c[k])}</td>`).join("")}<td><b>${nf(b.cost,2)}</b></td></tr>`).join("")+
+  `</tbody><tfoot><tr><td>Total</td>${keys.map(k=>`<td>${cell(A.c[k])}</td>`).join("")}<td>${nf(A.cost,2)}</td></tr>`+
+  (m?"":`<tr><td>Moy./jour</td>${keys.map(k=>`<td>${cell((full.c[k]||0)/nd)}</td>`).join("")}<td>${nf(full.cost/nd,2)}</td></tr>`)+`</tfoot></table>`;
+ const ab=aboFor(c);$("dc-hint").innerHTML=`Montants en € TTC${c.remise?", remise incluse":""}, hors abonnement${ab?` (+ ${eur(ab*12/365)} par jour, soit ${eur(ab)} par mois)`:""}.${!m?" La ligne « Auj. » est la journée en cours.":""}`;}
 async function renderPower(span,bin){const r=await q(`SELECT mean("TIC_PAPP") FROM "${M()}" WHERE time > now() - ${span} GROUP BY time(${bin}) fill(none)`);
  const pts=r?r.values.filter(v=>v[1]!=null).map(v=>({x:new Date(v[0]).getTime(),y:v[1]})):[];const max=Date.now(),min=max-(span==="24h"?864e5:6048e5),sub=subscribedVA||6000;
  const pk=pts.reduce((a,p)=>p.y>a.y?p:a,{y:0});$("pw-max").textContent=pk.y?"pic "+Math.round(pk.y).toLocaleString("fr-FR")+" VA · "+fmtDT(pk.x):"";
@@ -712,7 +754,7 @@ function simulate(bins,c){bins=bins.filter(b=>b.k>0);if(bins.length<24)return nu
   const tk=Object.keys(b.s).filter(z=>/^(bleu|blanc|rouge)H[CP]$/.test(z));const th=tk.length?tk.filter(z=>z.endsWith("HC")).reduce((n,z)=>n+b.s[z],0):(isTempoHC(t,c)?k:0);
   kTHC+=th;tempo+=th*c[col+"HC"]+(k-th)*c[col+"HP"];if(code===3)redHP+=k-th;colorsK[code||1]+=k;});
  const span=Math.max(1,(bins[bins.length-1].t-bins[0].t+36e5)/864e5),mo=span/30.44,yr=365/span;
- const opts=[["BASE","Base",base,c.aboBase],["HCHP","Heures creuses",hchp,c.aboHchp]].concat(c.tempoNA?[]:[["TEMPO","Tempo",tempo,c.aboTempo]]).map(([id,name,kw,abo])=>{const o={id,name,kw:kw*dFor(c,id),abo:abo*daFor(c,id)*mo};o.tot=o.kw+o.abo;o.yr=o.tot*yr;o.aboOk=abo>0;return o;});
+ const opts=[["BASE","Base",base,c.aboBase],["HCHP","Heures creuses",hchp,c.aboHchp]].concat(c.tempoNA?[]:[["TEMPO","Tempo",tempo,c.aboTempo]]).map(([id,name,kw,abo])=>{const o={id,name,kw:peSum(kw,E,c,id),abo:abo*daFor(c,id)*mo};o.tot=o.kw+o.abo;o.yr=o.tot*yr;o.aboOk=abo>0;return o;});
  return{E,span,yr,opts,shareHC:kHC/E,shareTHC:kTHC/E,redHP,unk:unk.size,nd:days.size,colorsK};}
 async function renderEco(){$("seg-sim").innerHTML=[[30,"30 j"],[90,"90 j"],[365,"12 mois"]].map(([d,l])=>`<button data-d="${d}" class="${d===simDays?"on":""}">${l}</button>`).join("");
  const out=$("sim-out");out.className="skel";out.textContent="Calcul…";const c=cfg();
@@ -756,7 +798,7 @@ function evCalc(c){const km=+c.evKm||0;if(!km)return null;const net=km/100*(+c.e
  const st=hm(c.evStart)??nightStart(c),maxH=+c.evMaxH||5,chH=Math.min(hours,maxH),short=Math.max(0,hours-maxH)*kw*365;
  const fHC=fracIn(st,chH,t=>isHC(t,c)),fT=fracIn(st,chH,t=>isTempoHC(t,c));
  const tp=col=>fT*c[col+"HC"]+(1-fT)*c[col+"HP"],tAvg=(300*tp("bleu")+43*tp("blanc")+22*tp("rouge"))/365; // Tempo : recharge tous les jours, rouges compris
- const cost={BASE:wall*c.prixBase*dFor(c,"BASE"),HCHP:wall*(fHC*c.prixHc+(1-fHC)*c.prixHp)*dFor(c,"HCHP"),TEMPO:wall*tAvg*dFor(c,"TEMPO")};
+ const cost={BASE:wall*pe(c.prixBase,c,"BASE"),HCHP:wall*pe(fHC*c.prixHc+(1-fHC)*c.prixHp,c,"HCHP"),TEMPO:wall*pe(tAvg,c,"TEMPO")};
  return{km,net,wall,amp,kw,va:amp*230,day,hours,st,maxH,chH,short,fHC,fT,cost,per100:Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v/km*100]))};}
 // risque de dépassement : seulement pendant la fenêtre de recharge de nuit
 function evRisk(c,ev,P){if(!P||!P.v.length)return null;const sub=subscribedVA||6000,nights={},slots=Array.from({length:48},()=>[]),w0=ev.st,w1=ev.st+ev.maxH*60;
@@ -880,8 +922,8 @@ async function aiContext(){const c=cfg(),S=stats(),now=Date.now(),t0=S.t0,y0=add
  L.push("Date et heure actuelles : "+new Date().toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}));
  L.push("Onglet ouvert : "+({home:"Accueil",hist:"Historique",ana:"Comprendre",eco:"Économies",set:"Réglages"})[view]);
  L.push(`\n## Contrat\nOption actuelle : ${typeLabel(c.type)} · puissance souscrite ${c.kvaEff||"?"} kVA${subscribedA?" ("+subscribedA+" A)":""} · prix ${c.tarifMode==="CUSTOM"?"saisis par l'utilisateur":"tarif réglementé EDF TTC (août 2026)"}.`);
- L.push(c.remise?`Remise de ${c.remise} % sur ${c.remiseAbo?"les kWh et l'abonnement":"les kWh"}, UNIQUEMENT sur l'offre actuelle (les autres options sont au tarif plein).`:"Pas de remise.");
- L.push(`Prix TTC en €/kWh avant remise : Base ${c.prixBase} · HP ${c.prixHp} · HC ${c.prixHc} · Tempo bleu HC ${c.bleuHC} / HP ${c.bleuHP}, blanc HC ${c.blancHC} / HP ${c.blancHP}, rouge HC ${c.rougeHC} / HP ${c.rougeHP}.`);
+ L.push(c.remise?`Remise de ${c.remise} % sur le prix HORS TAXES ${c.remiseAbo?"des kWh et de l'abonnement":"des kWh"} (accise 30,62 €/MWh et TVA 20 % non remisées, soit environ −8 % sur le TTC), UNIQUEMENT sur l'offre actuelle (les autres options sont au tarif plein).`:"Pas de remise.");
+ L.push(`Prix TTC en €/kWh du tarif réglementé, avant remise : Base ${c.prixBase} · HP ${c.prixHp} · HC ${c.prixHc} · Tempo bleu HC ${c.bleuHC} / HP ${c.bleuHP}, blanc HC ${c.blancHC} / HP ${c.blancHP}, rouge HC ${c.rougeHC} / HP ${c.rougeHP}.`);
  L.push(`Abonnements TTC €/mois : Base ${c.aboBase} · HP/HC ${c.aboHchp} · Tempo ${c.tempoNA?"non disponible":c.aboTempo}.`);
  L.push(`Heures creuses : hiver (nov→mars) ${c.hcRanges||"?"} · été (avr→oct) ${(c.hcRangesEte||"").trim()||"comme l'hiver"} · Tempo ${c.hcTempo||"22:00-06:00"}. Jour Tempo : 6h→6h.`);
  if(lastLive)L.push(`\n## En ce moment\nPuissance ${Math.round(lastLive.papp)} VA${lastLive.amp!=null?" ("+lastLive.amp+" A)":""} · période ${KM[lastLive.k]?KM[lastLive.k].l:lastLive.k} · prix ${r2(lastLive.price*1e4)/1e4} €/kWh · mesure d'il y a ${Math.round(lastLive.age)} s.`);
@@ -986,6 +1028,7 @@ async function init(){
  FORM.forEach(([id])=>$(id)&&$(id).addEventListener("change",onCfg));
  $("tabbar").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
  $("seg-range").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hRange=b.dataset.r;localStorage.setItem("teleinfo_hrange",hRange);renderHist();});
+ $("seg-tunit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tUnit=b.dataset.u;$("seg-tunit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderHome();});
  $("seg-unit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hUnit=b.dataset.u;$("seg-unit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderHist();});
  $("seg-sim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;simDays=+b.dataset.d;localStorage.setItem("teleinfo_simdays",simDays);renderEco();});
  $("hcv-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hd)hcvDays=+b.dataset.hd;if(b.dataset.hs)hcvStep=+b.dataset.hs;updateHcv();});
