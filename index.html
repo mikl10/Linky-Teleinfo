@@ -293,7 +293,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="h2">🚗 Recharge de ma Tesla Model Y</div>
     <div class="hint" style="margin-bottom:10px">Ce que la voiture va coûter et si votre abonnement tiendra la charge, calculé sur votre consommation réelle des 30 derniers jours.</div>
     <div class="f2">
-      <div class="fg"><label>Kilomètres par an</label><input id="f-evkm" inputmode="numeric"></div>
+      <div class="fg"><label>Kilomètres par an (total)</label><input id="f-evkm" inputmode="numeric"></div><div class="fg"><label>Trajets du quotidien (km/jour)</label><input id="f-evdaily" inputmode="numeric" placeholder="ex : 35"></div><div class="fg"><label>Km/an rechargés hors maison (vacances, bornes rapides)</label><input id="f-evaway" inputmode="numeric" placeholder="ex : 4000"></div>
       <div class="fg"><label>Conso (kWh/100 km)</label><input id="f-evcons" inputmode="decimal"></div>
       <div class="fg"><label>Courant de charge</label><select id="f-evamp"><option value="8">8 A (1,8 kW)</option><option value="10">10 A (2,3 kW)</option><option value="13">13 A (3,0 kW)</option><option value="16">16 A (3,7 kW)</option></select></div>
       <div class="fg"><label>Rendement de charge</label><select id="f-eveff"><option value="80">80 %</option><option value="85">85 % (Green'Up)</option><option value="90">90 %</option></select></div>
@@ -464,7 +464,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026c";
+const APPV="09-12-2026d";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -497,7 +497,7 @@ let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add(
 
 /* ================= Configuration ================= */
 const LS="teleinfo_config";
-const DEF={type:"AUTO",showTempo:"auto",cfgVer:2,prixBase:.2001,prixHp:.2142,prixHc:.1589,hcRanges:"01:30-07:30, 12:30-14:30",hcManual:false,aboBase:0,aboHchp:0,aboTempo:0,tarifMode:"TRV",kva:"auto",evKm:15000,evCons:17,evAmp:13,evEff:85,evStart:"",evMaxH:"auto",hcRangesEte:"",hcTempo:"22:00-06:00",remise:0,remiseAbo:false,
+const DEF={type:"AUTO",showTempo:"auto",cfgVer:2,prixBase:.2001,prixHp:.2142,prixHc:.1589,hcRanges:"01:30-07:30, 12:30-14:30",hcManual:false,aboBase:0,aboHchp:0,aboTempo:0,tarifMode:"TRV",kva:"auto",evKm:15000,evDaily:0,evAway:0,evCons:17,evAmp:13,evEff:85,evStart:"",evMaxH:"auto",hcRangesEte:"",hcTempo:"22:00-06:00",remise:0,remiseAbo:false,
  bleuHC:.1356,bleuHP:.1654,blancHC:.1536,blancHP:.1921,rougeHC:.1615,rougeHP:.7295,budget:0,tarifsUpdatedAt:null,
  influxUrl:location.protocol==="https:"?"https://"+location.hostname+":8443":"http://192.168.10.10:8086",influxDb:"teleinfo",influxMeas:"mqtt_consumer",influxUser:"",influxPass:""};
 const stored=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){return{};}};
@@ -514,7 +514,7 @@ function cfg(){const st=stored();const c={...DEF,...st};if((st.cfgVer||0)<2&&c.t
  return c;}
 const FORM=[["f-url","influxUrl","s"],["f-db","influxDb","s"],["f-meas","influxMeas","s"],["f-user","influxUser","s"],["f-pass","influxPass","s"],["f-type","type","s"],["f-showtempo","showTempo","s"],
  ["f-pbase","prixBase","n"],["f-php","prixHp","n"],["f-phc","prixHc","n"],["f-remise","remise","n"],["f-remabo","remiseAbo","b"],["f-abase","aboBase","n"],["f-ahchp","aboHchp","n"],["f-atempo","aboTempo","n"],
- ["f-hc","hcRanges","s"],["f-hc-ete","hcRangesEte","s"],["f-hc-tempo","hcTempo","s"],["f-tmode","tarifMode","s"],["f-kva","kva","s"],["f-bhc","bleuHC","n"],["f-bhp","bleuHP","n"],["f-whc","blancHC","n"],["f-whp","blancHP","n"],["f-rhc","rougeHC","n"],["f-rhp","rougeHP","n"],["f-budget","budget","n"],["f-evkm","evKm","n"],["f-evcons","evCons","n"],["f-evamp","evAmp","n"],["f-eveff","evEff","n"],["f-evstart","evStart","s"],["f-evmaxh","evMaxH","s"]];
+ ["f-hc","hcRanges","s"],["f-hc-ete","hcRangesEte","s"],["f-hc-tempo","hcTempo","s"],["f-tmode","tarifMode","s"],["f-kva","kva","s"],["f-bhc","bleuHC","n"],["f-bhp","bleuHP","n"],["f-whc","blancHC","n"],["f-whp","blancHP","n"],["f-rhc","rougeHC","n"],["f-rhp","rougeHP","n"],["f-budget","budget","n"],["f-evkm","evKm","n"],["f-evdaily","evDaily","n"],["f-evaway","evAway","n"],["f-evcons","evCons","n"],["f-evamp","evAmp","n"],["f-eveff","evEff","n"],["f-evstart","evStart","s"],["f-evmaxh","evMaxH","s"]];
 const CONN=new Set(["f-url","f-db","f-meas","f-user","f-pass"]);
 const num=v=>{const n=parseFloat(String(v).replace(",",".").replace(/\s/g,""));return isFinite(n)?n:0;};
 function fillForm(){const c={...DEF,...stored()};if(c.rawType)delete c.rawType;FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;e.value=t==="b"?(c[k]?"1":"0"):t==="n"?String(c[k]??0).replace(".",","):(c[k]??"");});
@@ -861,14 +861,14 @@ function nightStart(c){let best=null;hcParse(hcFor(Date.now(),c)).forEach(([a,b]
 const todayAt=m=>{const d=new Date(),mm=((m%1440)+1440)%1440;return new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(mm/60),mm%60).getTime();};
 // part de la fenêtre [st, st+h) couverte par une définition d'heures creuses
 const fracIn=(st,h,fn)=>{let n=0,k=0;for(let m=0;m<h*60;m+=5){n++;if(fn(todayAt(st+m+2.5)))k++;}return n?k/n:1;};
-function evCalc(c){const km=+c.evKm||0;if(!km)return null;const net=km/100*(+c.evCons||17),eff=(+c.evEff||85)/100,wall=net/eff,amp=+c.evAmp||13,kw=amp*230/1000,day=wall/365,hours=day/kw,d=disc(c);
+function evCalc(c){const kmTot=+c.evKm||0;if(!kmTot)return null;const away=Math.min(kmTot,Math.max(0,+c.evAway||0)),km=kmTot-away;const net=km/100*(+c.evCons||17),eff=(+c.evEff||85)/100,wall=net/eff,amp=+c.evAmp||13,kw=amp*230/1000,day=wall/365,hours=day/kw,d=disc(c);
  const st=hm(c.evStart)??nightStart(c),nh=nightHC(c),auto=!c.evMaxH||c.evMaxH==="auto"||isNaN(+c.evMaxH),
   maxH=auto?(nh?Math.max(.5,((((nh.a+nh.len-st)%1440)+1440)%1440)/60||nh.len/60):5):+c.evMaxH,chH=Math.min(hours,maxH),short=Math.max(0,hours-maxH)*kw*365;
  const fHC=fracIn(st,chH,t=>isHC(t,c)),fT=fracIn(st,chH,t=>isTempoHC(t,c));
  const tp=col=>fT*c[col+"HC"]+(1-fT)*c[col+"HP"],tAvg=(300*tp("bleu")+43*tp("blanc")+22*tp("rouge"))/365; // Tempo : recharge tous les jours, rouges compris
  const cost={BASE:wall*pe(c.prixBase,c,"BASE"),HCHP:wall*pe(fHC*c.prixHc+(1-fHC)*c.prixHp,c,"HCHP"),TEMPO:wall*pe(tAvg,c,"TEMPO")};
- const cons=+c.evCons||17,kmDay=km/365,perAmp=[8,10,13,16].map(a=>{const kwa=a*230/1000,kmh=kwa*eff/cons*100;return{a,kw:kwa,kmh,night:kmh*maxH,kwh:kwa*maxH};});
- return{km,net,wall,amp,kw,va:amp*230,day,hours,st,maxH,auto,chH,short,fHC,fT,cost,kmDay,perAmp,per100:Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v/km*100]))};}
+ const cons=+c.evCons||17,kmDay=+c.evDaily>0?+c.evDaily:km/365,perAmp=[8,10,13,16].map(a=>{const kwa=a*230/1000,kmh=kwa*eff/cons*100;return{a,kw:kwa,kmh,night:kmh*maxH,kwh:kwa*maxH};});
+ return{km,kmTot,away,daily:+c.evDaily>0,net,wall,amp,kw,va:amp*230,day,hours,st,maxH,auto,chH,short,fHC,fT,cost,kmDay,perAmp,per100:Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v/km*100]))};}
 // risque de dépassement : seulement pendant la fenêtre de recharge de nuit
 function evRisk(c,ev,P){if(!P||!P.v.length)return null;const sub=subscribedVA||6000,nights={},slots=Array.from({length:48},()=>[]),w0=ev.st,w1=ev.st+ev.maxH*60;
  const inWin=m=>{const x=((m-w0)%1440+1440)%1440;return x<w1-w0;};
@@ -880,12 +880,12 @@ function evRisk(c,ev,P){if(!P||!P.v.length)return null;const sub=subscribedVA||6
 async function renderEV(R){const out=$("ev-out"),c=cfg(),ev=evCalc(c);if(!ev){out.className="hint";out.textContent="Indiquez vos kilomètres annuels.";return null;}
  const best=R?[...R.opts].map(o=>({...o,ev:ev.cost[o.id],all:o.yr+ev.cost[o.id]})).sort((a,b)=>a.all-b.all):null,cur=best&&(best.find(o=>o.id===c.type)||best[0]);
  out.className="";out.innerHTML=`<ul class="list" style="margin-top:6px">
- <li><span>Énergie à la prise</span><span><b>${nf(ev.wall,0)} kWh/an</b><br><span class="xs mu">${kwh(ev.day,1)} par nuit en moyenne</span></span></li>
+ <li><span>Énergie à la prise</span><span><b>${nf(ev.wall,0)} kWh/an</b><br><span class="xs mu">pour ${nf(ev.km,0)} km rechargés à la maison${ev.away?` (+ ${nf(ev.away,0)} km rechargés ailleurs, non comptés)`:""}</span><br><span class="xs mu">${kwh(ev.day,1)} par nuit en moyenne</span></span></li>
  <li><span>Recharge de nuit</span><span><b>${hcFmt(ev.st)} → ${hcFmt(ev.st+ev.chH*60)}</b><br><span class="xs mu">${nf(ev.chH,1)} h à ${ev.amp} A · ${c.type==="TEMPO"?pct(ev.fT):pct(ev.fHC)} en heures creuses</span></span></li>
  <li><span>Coût de la recharge</span><span><b class="ye">${eur(ev.cost[c.type]||ev.cost.HCHP,0)}/an</b><br><span class="xs mu">${eur(ev.per100[c.type]||ev.per100.HCHP)} / 100 km en ${typeLabel(c.type)}${c.type!=="BASE"?", charge en heures creuses":""}</span></span></li>
  </ul><div class="lbl" style="margin:14px 0 4px">Autonomie récupérée par nuit${ev.auto?" (heures creuses de nuit : "+hcFmt(ev.st)+" → "+hcFmt(ev.st+ev.maxH*60)+", "+nf(ev.maxH,1)+" h)":" ("+nf(ev.maxH,1)+" h)"}</div>
   <div class="tbl"><table><thead><tr><th>Courant</th><th>Puissance</th><th>km / h</th><th>km / nuit</th></tr></thead><tbody>${ev.perAmp.map(x=>`<tr${x.a===ev.amp?' style="font-weight:700"':""}><td>${x.a} A${x.a===ev.amp?" ✓":""}</td><td>${nf(x.kw,1)} kW</td><td>${nf(x.kmh,0)}</td><td><b>${nf(x.night,0)} km</b><br><span class="xs ${x.night>=ev.kmDay?"gn":"rd"}">${x.night>=ev.kmDay?"≥":"<"} ${nf(ev.kmDay,0)} km/jour</span></td></tr>`).join("")}</tbody></table></div>
-  <div class="hint" style="margin-top:6px">Calcul : courant × 230 V × rendement ${c.evEff||85} % ÷ ${nf(+c.evCons||17,1)} kWh/100 km. Vos ${nf(ev.km,0)} km/an demandent en moyenne ${nf(ev.kmDay,0)} km par jour.</div>
+  <div class="hint" style="margin-top:6px">Calcul : courant × 230 V × rendement ${c.evEff||85} % ÷ ${nf(+c.evCons||17,1)} kWh/100 km. ${ev.daily?`Comparé à vos trajets du quotidien : ${nf(ev.kmDay,0)} km/jour.`:`Sans trajets du quotidien renseignés, la référence est la moyenne annuelle : ${nf(ev.kmDay,0)} km/jour (vacances comprises), à préciser plus haut.`}</div>
   <ul class="list">
  ${ev.short>0?`<li><span class="rd">⚠ Pas assez de temps</span><span>${nf(ev.hours,1)} h nécessaires par nuit pour ${ev.maxH} h prévues : ${nf(ev.short,0)} kWh/an à recharger ailleurs (16 A, nuits plus longues ou le week-end).</span></li>`:""}
  ${(c.type==="TEMPO"?ev.fT:ev.fHC)<.99?`<li><span class="rd">⚠ Heures pleines</span><span>Une partie de la charge tombe hors heures creuses : avancez le début de charge.</span></li>`:""}</ul>
@@ -1017,7 +1017,7 @@ async function aiContext(){const c=cfg(),S=stats(),now=Date.now(),t0=S.t0,y0=add
  try{await loadTempoCal();const bins=await simBins(365);if(bins.length)await ensureTempo(bins[0].t,Date.now());const R=simulate(bins,c);
   if(R)L.push(`\n## Comparaison des options sur ${Math.round(R.span)} j ramenés à 1 an (abonnement inclus ; remise seulement sur l'offre actuelle)\n`+R.opts.map(o=>`${o.name}${o.id===c.type?" (actuelle)":""} : ${Math.round(o.yr)} €/an`).join(" · ")+`\nPart des kWh en HC : ${pct(R.shareHC)} · en HC Tempo : ${pct(R.shareTHC)}.`);}catch(e){}
  {const G=gzCalc();if(G.last){const Y=gzYear(G);L.push(`\n## Gaz (relevés manuels du compteur)\nPrix ${GZ.prix||"?"} €/kWh TTC · abonnement ${GZ.abo||"?"} €/an · coefficient ${G.coef} kWh/m³.\nDernière période ${new Date(G.last.a).toLocaleDateString("fr-FR")} → ${new Date(G.last.b).toLocaleDateString("fr-FR")} : ${Math.round(G.last.k)} kWh (${r2(G.last.k/G.last.d)} kWh/j).`+(Y?` Année ${Y.full?"":"estimée "}: ${Math.round(Y.k)} kWh ≈ ${Math.round(Y.e)} € abonnement inclus.`:"")+"\nPar mois (kWh) : "+G.months.slice(-12).map(m=>m.lab+" "+Math.round(m.k)).join(", "));}}
- const ev=evCalc(c);if(ev)L.push(`\n## Future Tesla Model Y (prise Green'Up, recharge la nuit)\n${ev.km} km/an × ${c.evCons} kWh/100 km, rendement ${c.evEff} % → ${Math.round(ev.wall)} kWh/an à la prise · ${ev.amp} A (${r2(ev.kw)} kW) · ${r2(ev.hours)} h de charge par nuit en moyenne, début ${hcFmt(ev.st)}, max ${ev.maxH} h.\nCoût annuel de la recharge : `+Object.entries(ev.cost).filter(([k])=>k!=="TEMPO"||!c.tempoNA).map(([k,v])=>`${typeLabel(k)} ${Math.round(v)} €`).join(" · ")+".");
+ const ev=evCalc(c);if(ev)L.push(`\n## Future Tesla Model Y (prise Green'Up, recharge la nuit)\n${ev.km} km/an rechargés à la maison (sur ${ev.kmTot} km/an au total, ${ev.away} km rechargés ailleurs ; trajets du quotidien ${ev.daily?Math.round(ev.kmDay)+" km/jour":"non renseignés"}) × ${c.evCons} kWh/100 km, rendement ${c.evEff} % → ${Math.round(ev.wall)} kWh/an à la prise · ${ev.amp} A (${r2(ev.kw)} kW) · ${r2(ev.hours)} h de charge par nuit en moyenne, début ${hcFmt(ev.st)}, max ${ev.maxH} h.\nCoût annuel de la recharge : `+Object.entries(ev.cost).filter(([k])=>k!=="TEMPO"||!c.tempoNA).map(([k,v])=>`${typeLabel(k)} ${Math.round(v)} €`).join(" · ")+".");
  return L.join("\n");}
 
 const AI_SYS=`Tu es l'assistant intégré à « Ma conso Linky », un tableau de bord de consommation électrique (compteur Linky lu en téléinfo, France). L'utilisateur le consulte surtout sur iPhone.
