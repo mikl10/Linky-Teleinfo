@@ -464,7 +464,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="08-12-2026i";
+const APPV="09-12-2026a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -535,14 +535,13 @@ function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async(
 let lastNetErr=null,lastOk=0,fieldSet=null;
 function ix(){const c={...DEF,...stored()};let url=(c.influxUrl||DEF.influxUrl).replace(/\/+$/,"");if(!/^https?:\/\//i.test(url))url="http://"+url;
  // page en https : une base en http serait bloquée par le navigateur → même hôte, port 8443 (proxy inversé https)
- // (relais PHP facultatif : saisir l'adresse de influx.php comme URL)
- if(location.protocol==="https:"&&/^http:\/\//i.test(url))url="https://"+location.hostname+":8443";const relay=/\.php$/i.test(url);return{url,relay,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
+ if(location.protocol==="https:"&&/^http:\/\//i.test(url))url="https://"+location.hostname+":8443";return{url,db:c.influxDb||"teleinfo",meas:(c.influxMeas||"mqtt_consumer").replace(/"/g,""),user:c.influxUser||"",pass:c.influxPass||""};}
 const M=()=>ix().meas;
 let lastQErr=null;
 async function rawQ(sql,timeout=20000){const R=await rawQ0(sql,timeout);if(R.err)lastQErr={at:Date.now(),err:R.err,sql:sql.slice(0,120)};return R;}
 async function rawQ0(sql,timeout){const s=ix();const p=new URLSearchParams({db:s.db,q:sql});if(s.user)p.set("u",s.user);if(s.pass)p.set("p",s.pass);
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),timeout);
- try{const r=await fetch(s.url+(s.relay?"?":"/query?")+p,{signal:ac.signal});const t=await r.text();if(!r.ok)return{err:"HTTP "+r.status+" "+t.slice(0,160),http:true};const j=JSON.parse(t);const e=j.error||(j.results&&j.results[0]&&j.results[0].error);if(e)return{err:e};return{ser:(j.results&&j.results[0]&&j.results[0].series)||[]};}
+ try{const r=await fetch(s.url+"/query?"+p,{signal:ac.signal});const t=await r.text();if(!r.ok)return{err:"HTTP "+r.status+" "+t.slice(0,160),http:true};const j=JSON.parse(t);const e=j.error||(j.results&&j.results[0]&&j.results[0].error);if(e)return{err:e};return{ser:(j.results&&j.results[0]&&j.results[0].series)||[]};}
  catch(e){return{err:(e.name==="AbortError"?"délai dépassé":e.message),net:true};}finally{clearTimeout(tm);}}
 async function q(sql,timeout){const r=await rawQ(sql,timeout);if(r.err){console.warn(r.err,sql);if(r.net||r.http){lastNetErr=r.err;netStatus();}return null;}lastNetErr=null;lastOk=Date.now();netStatus();return r.ser[0]||null;}
 const srcKey=()=>{const s=ix();return s.url+"|"+s.db+"|"+s.meas;};
