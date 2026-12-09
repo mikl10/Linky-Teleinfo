@@ -554,7 +554,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026m";
+const APPV="09-12-2026n";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1201,7 +1201,7 @@ function gzSrcTxt(){if(GZDB.err)return `<span class="rd">⚠ Lecture InfluxDB im
  if(!GZDB.at)return GZI.length?`Données en mémoire : ${GZI.length} mois · lecture d'InfluxDB en cours…`:"Lecture d'InfluxDB…";
  if(!GZI.length)return "InfluxDB lu à "+new Date(GZDB.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" : aucun mois de gaz (tableau gaz_mois vide). Importez votre fichier GRDF plus bas.";
  const a=new Date(GZI[0].t),b=new Date(GZI[GZI.length-1].t);return `<span class="gn">✓</span> InfluxDB · <b>${GZI.length} mois</b> (${MO[a.getMonth()]} ${a.getFullYear()} → ${MO[b.getMonth()]} ${b.getFullYear()})${GZE.length?" · "+GZE.length+" événement"+(GZE.length>1?"s":""):""} · lu à ${new Date(GZDB.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`;}
-async function loadGzDb(){const R1=await rawQ(`SELECT "kwh","m3","coef","index_debut","index_fin" FROM "gaz_mois" WHERE time > now() - 20y`),R2=await rawQ(`SELECT "label" FROM "gaz_evt" WHERE time > now() - 30y`);
+async function loadGzDb(){const R1=await rawQ(`SELECT "kwh","m3","coef","index_debut","index_fin" FROM "gaz_mois" WHERE time > now() - 7300d`),R2=await rawQ(`SELECT "label" FROM "gaz_evt" WHERE time > now() - 10950d`);
  if(R1.err){GZDB={at:Date.now(),err:R1.err};if($("gz-src"))$("gz-src").innerHTML=gzSrcTxt();return GZI;}GZDB={at:Date.now(),err:null};
  const m=R1.ser[0]||{values:[]},e=R2.err?null:(R2.ser[0]||{values:[]});
  if(m)GZI=m.values.map(v=>({t:new Date(v[0]).getTime(),kwh:+v[1],m3:+v[2],coef:+v[3],i0:+v[4],i1:+v[5]})).filter(x=>x.kwh>=0).sort((a,b)=>a.t-b.t);
