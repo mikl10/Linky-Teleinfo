@@ -523,7 +523,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026i";
+const APPV="09-12-2026j";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1137,7 +1137,7 @@ function aiInit(){$("ai-fab").onclick=aiOpen;$("ai-close").onclick=aiClose;$("ai
 
 /* ================= Gaz (relevés manuels) ================= */
 let GZ={offre:"",prix:0,abo:0,coef:0,an:0,ref:null,alts:null,rel:[]},gUnit="k";
-const GZ_ALTS=[{n:"TotalEnergies Offre Fixe 3 ans",p:0.1498,a:null,src:"comparateur du Médiateur, 2/12/2026"},{n:"Prix repère CRE (décembre 2026)",p:0.1690,a:360.79,src:"CRE"}];
+const GZ_ALTS=[{n:"TotalEnergies Offre Fixe 3 ans",p:0.1498,a:null,src:"comparateur du Médiateur, 2/12/2026"},{n:"TotalEnergies Access Gaz (repère −10 % HT, estimé)",p:0.1541,a:null,src:"repère déc. 2026 −10 % sur le HT hors accise"},{n:"Prix repère CRE (décembre 2026)",p:0.1690,a:360.79,src:"CRE"}];
 // part moyenne de la conso annuelle de gaz (chauffage) par mois, janv.→déc.
 const GZ_MO=[17,14,12,8,4,2,1.5,1.5,2.5,6,11,16];
 function gzShare(a,b){const tot=GZ_MO.reduce((x,y)=>x+y,0);let sh=0;for(let t=a;t<b;t+=864e5){const d=new Date(t),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();sh+=GZ_MO[d.getMonth()]/dim/tot;}return sh;}
