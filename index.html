@@ -331,16 +331,34 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="tbl" id="gz-list"></div>
   </div>
   <div class="card form">
-    <div class="h2">Prix du gaz</div>
-    <div class="hint">À reprendre sur votre facture de gaz.</div>
+    <div class="h2">Mon contrat gaz</div>
+    <div class="hint">À reprendre sur votre facture ou votre espace client.</div>
+    <div class="fg"><label>Fournisseur et offre</label><input id="gz-offre" autocapitalize="words" placeholder="ex : ENGIE Gaz Passerelle"></div>
     <div class="f2">
       <div class="fg"><label>Prix du kWh TTC (€)</label><input id="gz-prix" inputmode="decimal" placeholder="ex : 0,1200"></div>
       <div class="fg"><label>Abonnement TTC (€ / an)</label><input id="gz-abo" inputmode="decimal" placeholder="ex : 280"></div>
       <div class="fg"><label>Coefficient de conversion (kWh / m³)</label><input id="gz-coef" inputmode="decimal" placeholder="ex : 11,2"></div>
+      <div class="fg"><label>Conso annuelle (kWh) · vide = estimée</label><input id="gz-an" inputmode="numeric"></div>
     </div>
+    <div class="lbl" style="margin:10px 0 4px">Consommation connue (facture ou espace client)</div>
+    <div class="f2">
+      <div class="fg"><label>Du</label><input id="gz-ra" type="date"></div>
+      <div class="fg"><label>Au</label><input id="gz-rb" type="date"></div>
+      <div class="fg"><label>kWh consommés</label><input id="gz-rk" inputmode="numeric" placeholder="ex : 5981"></div>
+    </div>
+    <div class="hint" id="gz-anhint"></div>
     <div class="hint">Le compteur mesure des m³ ; la facture les convertit en kWh avec ce coefficient (≈ 10,5 à 11,5). Offre à <b>prix fixe</b> : le prix ne bouge pas. Offre <b>indexée</b> : il change chaque mois, pensez à le mettre à jour (l'app applique le prix actuel à tout l'historique).</div>
     <div class="btns" style="margin-top:10px"><button class="btn" id="gz-exp">Copier mes données</button><button class="btn" id="gz-imp">Coller des données</button></div>
     <div class="hint">Les relevés sont enregistrés sur cet appareil uniquement (l'icône de l'écran d'accueil et Safari ne partagent pas leurs données) : utilisez ces boutons pour les transférer.</div>
+  </div>
+  <div class="card form" id="gz-cmpcard">
+    <div class="h2">Comparer les offres</div>
+    <div class="hint" style="margin-bottom:8px">Coût sur un an avec <b>votre</b> consommation, abonnement compris. Modifiez ou ajoutez les offres à comparer.</div>
+    <div id="gz-cmp"></div>
+    <div class="tbl"><table><thead><tr><th>Offre</th><th>€/kWh</th><th>Abo €/an</th><th></th></tr></thead><tbody id="gz-alts"></tbody></table></div>
+    <button class="btn" id="gz-addalt" style="width:100%;margin-top:8px">+ Ajouter une offre</button>
+    <a class="btn pri" href="https://comparateur-offres.energie-info.fr/" target="_blank" rel="noopener" style="display:block;margin-top:8px;text-decoration:none">Ouvrir le comparateur officiel (energie-info.fr)</a>
+    <div class="hint" style="margin-top:8px">Abonnement vide = même abonnement que votre contrat actuel (à vérifier). Les prix évoluent souvent : comparez avant de souscrire avec le comparateur officiel et gratuit du Médiateur national de l'énergie (bouton ci-dessous). Changer de fournisseur est gratuit, sans coupure ; le nouveau résilie l'ancien.</div>
   </div>
 </section>
 
@@ -498,7 +516,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026f";
+const APPV="09-12-2026h";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1111,7 +1129,12 @@ function aiInit(){$("ai-fab").onclick=aiOpen;$("ai-close").onclick=aiClose;$("ai
   try{const t=await aiCall([{role:"user",content:"Réponds juste « OK » suivi de ma consommation d'hier en kWh."}]);h.textContent="✓ "+t.replace(/<think>[\s\S]*?<\/think>/g,"").trim().slice(0,160);}catch(e){h.textContent="⚠ "+e.message;}};}
 
 /* ================= Gaz (relevés manuels) ================= */
-let GZ={prix:0,abo:0,coef:0,rel:[]},gUnit="k";try{Object.assign(GZ,JSON.parse(localStorage.getItem("teleinfo_gaz")||"{}"));}catch(e){}
+let GZ={offre:"",prix:0,abo:0,coef:0,an:0,ref:null,alts:null,rel:[]},gUnit="k";
+const GZ_ALTS=[{n:"TotalEnergies Offre Fixe 3 ans",p:0.1498,a:null,src:"comparateur du Médiateur, 2/12/2026"},{n:"Prix repère CRE (décembre 2026)",p:0.1690,a:360.79,src:"CRE"}];
+// part moyenne de la conso annuelle de gaz (chauffage) par mois, janv.→déc.
+const GZ_MO=[17,14,12,8,4,2,1.5,1.5,2.5,6,11,16];
+function gzShare(a,b){const tot=GZ_MO.reduce((x,y)=>x+y,0);let sh=0;for(let t=a;t<b;t+=864e5){const d=new Date(t),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();sh+=GZ_MO[d.getMonth()]/dim/tot;}return sh;}
+const gzDate=v=>{if(!v)return null;const [y,m,d]=String(v).split("-").map(Number);return y?new Date(y,m-1,d,12).getTime():null;};try{Object.assign(GZ,JSON.parse(localStorage.getItem("teleinfo_gaz")||"{}"));}catch(e){}
 const gzNum=v=>{const n=parseFloat(String(v||"").replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0;};
 function gzSave(){try{localStorage.setItem("teleinfo_gaz",JSON.stringify(GZ));}catch(e){}}
 function gzCalc(){const coef=GZ.coef||11.2,r=[...GZ.rel].sort((a,b)=>a.t-b.t),iv=[];
@@ -1121,15 +1144,31 @@ function gzCalc(){const coef=GZ.coef||11.2,r=[...GZ.rel].sort((a,b)=>a.t-b.t),iv
  const now=Date.now(),y0=now-365*864e5;let k365=0,d365=0;iv.forEach(x=>{const a=Math.max(x.a,y0),b=Math.min(x.b,now);if(b>a){const d=(b-a)/864e5;k365+=x.k/x.d*d;d365+=d;}});
  const kAll=iv.reduce((n,x)=>n+x.k,0),dAll=iv.reduce((n,x)=>n+x.d,0);
  return{r,iv,months,last:iv[iv.length-1]||null,coef,k365,d365,kAll,dAll,full:d365>=330};}
-function gzYear(G){if(!G.dAll)return null;const k=G.full?G.k365*365/G.d365:G.kAll/G.dAll*365;return{k,e:k*GZ.prix+(GZ.abo||0),full:G.full};}
+function gzYear(G){let k=null,how="";
+ if(GZ.an>0){k=GZ.an;how="saisie";}
+ else if(G.full){k=G.k365*365/G.d365;how="12 derniers mois de relevés";}
+ else{const R=GZ.ref,ra=R&&gzDate(R.a),rb=R&&gzDate(R.b);
+  if(ra&&rb&&rb>ra&&R.kwh>0){k=R.kwh/gzShare(ra,rb+864e5);how=`estimée sur ${nf(R.kwh,0)} kWh du ${new Date(ra).toLocaleDateString("fr-FR")} au ${new Date(rb).toLocaleDateString("fr-FR")}, selon la saison`;}
+  else if(G.dAll){let sh=0;G.iv.forEach(x=>sh+=gzShare(x.a,x.b));k=sh>.02?G.kAll/sh:G.kAll/G.dAll*365;how="estimée sur vos relevés, selon la saison";}}
+ return k?{k,e:k*GZ.prix+(GZ.abo||0),full:how!=="saisie"&&G.full,how}:null;}
+function gzAlts(){return GZ.alts||GZ_ALTS.map(x=>({...x}));}
+function renderGzCmp(){const G=gzCalc(),Y=gzYear(G),out=$("gz-cmp"),alts=gzAlts();
+ $("gz-alts").innerHTML=alts.map((x,i)=>`<tr><td><input data-i="${i}" data-k="n" value="${aiEsc(x.n||"")}" style="width:100%;min-width:120px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><input data-i="${i}" data-k="p" inputmode="decimal" value="${x.p?String(x.p).replace(".",","):""}" style="width:72px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><input data-i="${i}" data-k="a" inputmode="decimal" value="${x.a?String(x.a).replace(".",","):""}" placeholder="=" style="width:72px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><button class="gz-delalt" data-i="${i}" style="color:var(--rd);padding:2px 6px">✕</button></td></tr>`).join("");
+ if(!Y||!GZ.prix){out.innerHTML=`<div class="hint">Renseignez le prix du kWh, l'abonnement et une consommation (relevés ou consommation connue) dans « Mon contrat gaz ».</div>`;return;}
+ const cur={n:GZ.offre||"Mon offre actuelle",p:GZ.prix,a:GZ.abo||0,cur:true},rows=[cur,...alts.filter(x=>x.p>0).map(x=>({...x,a:x.a>0?x.a:(GZ.abo||0)}))].map(x=>({...x,y:Y.k*x.p+x.a}));const cur0=rows[0];
+ const best=rows.reduce((m,x)=>x.y<m.y?x:m,rows[0]);
+ out.innerHTML=`<div class="hint" style="margin-bottom:6px">Consommation : <b>${nf(Y.k,0)} kWh/an</b> (${Y.how}).</div>`+rows.sort((a,b)=>a.y-b.y).map(x=>`<div class="offer${x===best?" best":""}"><div><div class="n">${aiEsc(x.n)}${x===best?'<span class="tag g">le moins cher</span>':""}${x.cur?'<span class="tag c">actuel</span>':""}</div><div class="xs mu">${nf(x.p,4)} €/kWh · abo ${eur(x.a,0)}/an</div></div><div class="p"><b>${eur(x.y,0)}</b><div class="xs ${x.cur?"mu":x.y<cur0.y?"gn":"rd"}">${x.cur?"/ an":(x.y<cur0.y?"−":"+")+eur(Math.abs(x.y-cur0.y),0)+" / an"}</div></div></div>`).join("");}
 function gzHome(){const el=$("gz-home");if(!el)return;const G=gzCalc();
+ const Yh=gzYear(G);if(!G.last&&Yh&&GZ.prix){el.innerHTML=`≈ <b class="ye">${eur(Yh.e,0)}/an</b> abonnement inclus · ${nf(Yh.k,0)} kWh/an${GZ.offre?"<br>"+aiEsc(GZ.offre):""}`;return;}
  if(!G.last){el.innerHTML=GZ.rel.length?"Ajoutez un 2ᵉ relevé pour voir votre consommation.":"Suivez aussi votre gaz : saisissez de temps en temps l'index du compteur.";return;}
  const L=G.last,Y=gzYear(G),ago=Math.round((Date.now()-G.r[G.r.length-1].t)/864e5);
  el.innerHTML=`<b style="color:var(--tx)">${kwh(L.k/L.d,1)}/jour</b> · ${eur((L.e+L.ab)/L.d)}/jour sur la dernière période`+(Y&&GZ.prix?`<br>≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus${Y.full?"":" (estimation)"}`:"")+`<br>Dernier relevé ${ago<1?"aujourd'hui":ago<2?"hier":"il y a "+ago+" j"}${ago>=30?" — pensez à relever le compteur":""}`;}
-function renderGaz(){$("gz-prix").value=GZ.prix?String(GZ.prix).replace(".",","):"";$("gz-abo").value=GZ.abo?String(GZ.abo).replace(".",","):"";$("gz-coef").value=GZ.coef?String(GZ.coef).replace(".",","):"";
+function renderGaz(){$("gz-offre").value=GZ.offre||"";$("gz-an").value=GZ.an?String(GZ.an):"";$("gz-ra").value=GZ.ref&&GZ.ref.a||"";$("gz-rb").value=GZ.ref&&GZ.ref.b||"";$("gz-rk").value=GZ.ref&&GZ.ref.kwh?String(GZ.ref.kwh):"";
+ {const Y0=gzYear(gzCalc());$("gz-anhint").innerHTML=Y0?`Consommation annuelle retenue : <b>${nf(Y0.k,0)} kWh</b> (${Y0.how}).`:"";}
+ renderGzCmp();$("gz-prix").value=GZ.prix?String(GZ.prix).replace(".",","):"";$("gz-abo").value=GZ.abo?String(GZ.abo).replace(".",","):"";$("gz-coef").value=GZ.coef?String(GZ.coef).replace(".",","):"";
  if(!$("gz-date").value){const d=new Date();$("gz-date").value=d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
  const G=gzCalc(),sum=$("gz-sum"),miss=[!GZ.prix&&"prix du kWh",!GZ.abo&&"abonnement",!GZ.coef&&"coefficient (11,2 utilisé par défaut)"].filter(Boolean);
- if(!G.last){sum.innerHTML=`<div class="hint">Ajoutez au moins <b>2 relevés</b> (par exemple l'index de votre dernière facture et celui d'aujourd'hui) et renseignez les prix plus bas.</div>`;$("gz-chartcard").hidden=true;}
+ if(!G.last){const Y=gzYear(G);sum.innerHTML=(Y&&GZ.prix?`<ul class="list"><li><span>Sur un an</span><span>${nf(Y.k,0)} kWh ≈ <b class="ye">${eur(Y.e,0)}</b></span></li><li class="xs" style="display:block;color:var(--mu)">Consommation ${Y.how}. Abonnement compris.</li></ul>`:"")+`<div class="hint">Ajoutez au moins <b>2 relevés</b> (par exemple l'index de votre dernière facture et celui d'aujourd'hui) et renseignez les prix plus bas.</div>`;$("gz-chartcard").hidden=true;}
  else{const L=G.last,Y=gzYear(G);$("gz-chartcard").hidden=false;
   sum.innerHTML=`<ul class="list"><li><span>Dernière période</span><span>${new Date(L.a).toLocaleDateString("fr-FR")} → ${new Date(L.b).toLocaleDateString("fr-FR")} (${Math.round(L.d)} j)</span></li>
   <li><span>Consommation</span><span>${nf(L.m3,1)} m³ · ${kwh(L.k,0)}</span></li><li><span>Par jour</span><span><b>${kwh(L.k/L.d,1)}</b> · ${eur(L.e/L.d)}${GZ.abo?" + abo "+eur(L.ab/L.d):""}</span></li>
@@ -1148,8 +1187,15 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");$("gz-back").onclick=()=
   if(prev&&idx<prev.idx||next&&idx>next.idx){h.textContent="⚠ Cet index n'est pas cohérent avec les relevés voisins (un compteur ne recule pas).";return;}
   GZ.rel=GZ.rel.filter(x=>x.t!==t).concat({t,idx});gzSave();$("gz-idx").value="";h.textContent="✓ Relevé enregistré.";renderGaz();};
  $("gz-list").addEventListener("click",e=>{const b=e.target.closest(".gz-del");if(!b)return;if(!confirm("Supprimer ce relevé ?"))return;GZ.rel=GZ.rel.filter(x=>x.t!==+b.dataset.t);gzSave();renderGaz();});
+ $("gz-offre").addEventListener("change",e=>{GZ.offre=e.target.value.trim();gzSave();renderGaz();});
+ $("gz-an").addEventListener("change",e=>{GZ.an=gzNum(e.target.value);gzSave();renderGaz();});
+ ["gz-ra","gz-rb","gz-rk"].forEach(id=>$(id).addEventListener("change",()=>{GZ.ref={a:$("gz-ra").value,b:$("gz-rb").value,kwh:gzNum($("gz-rk").value)};gzSave();renderGaz();}));
+ $("gz-alts").addEventListener("change",e=>{const i=+e.target.dataset.i,k=e.target.dataset.k;if(isNaN(i))return;const A=gzAlts();A[i][k]=k==="n"?e.target.value:gzNum(e.target.value)||null;GZ.alts=A;gzSave();renderGaz();});
+ $("gz-alts").addEventListener("click",e=>{const b=e.target.closest(".gz-delalt");if(!b)return;const A=gzAlts();A.splice(+b.dataset.i,1);GZ.alts=A;gzSave();renderGaz();});
+ $("gz-addalt").onclick=()=>{const A=gzAlts();A.push({n:"Autre offre",p:null,a:null});GZ.alts=A;gzSave();renderGaz();};
  $("gz-exp").onclick=()=>copyText(JSON.stringify(GZ));
- $("gz-imp").onclick=()=>{const t=prompt("Collez ici les données copiées depuis l'autre appareil :");if(!t)return;try{const o=JSON.parse(t);if(!Array.isArray(o.rel))throw 0;GZ={prix:+o.prix||0,abo:+o.abo||0,coef:+o.coef||0,rel:o.rel.filter(x=>x&&isFinite(x.t)&&isFinite(x.idx))};gzSave();renderGaz();toast("Données gaz importées");}catch(e){toast("Données non reconnues");}};}
+ $("gz-imp").onclick=()=>{const t=prompt("Collez ici les données copiées depuis l'autre appareil :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;const rel=(Array.isArray(o.rel)?o.rel:[]).filter(x=>x&&isFinite(x.t)&&isFinite(x.idx)),m=new Map(GZ.rel.map(x=>[x.t,x]));rel.forEach(x=>m.set(+x.t,{t:+x.t,idx:+x.idx}));
+  GZ={...GZ,offre:o.offre??GZ.offre,prix:+o.prix||GZ.prix,abo:+o.abo||GZ.abo,coef:+o.coef||GZ.coef,an:+o.an||GZ.an,ref:o.ref||GZ.ref,alts:Array.isArray(o.alts)?o.alts:GZ.alts,rel:[...m.values()]};gzSave();renderGaz();toast("Données gaz importées");}catch(e){toast("Données non reconnues");}};}
 
 /* ================= Tesla ================= */
 let TZ={day:"",km:null,cons:null};try{Object.assign(TZ,JSON.parse(localStorage.getItem("teleinfo_tesla")||"{}"));}catch(e){}
