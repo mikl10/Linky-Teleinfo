@@ -351,6 +351,13 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="btns" style="margin-top:10px"><button class="btn" id="gz-exp">Copier mes données</button><button class="btn" id="gz-imp">Coller des données</button></div>
     <div class="hint">Les relevés sont enregistrés sur cet appareil uniquement (l'icône de l'écran d'accueil et Safari ne partagent pas leurs données) : utilisez ces boutons pour les transférer.</div>
   </div>
+  <div class="card">
+    <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
+    <div class="xs mu" style="margin:2px 0 8px">kWh TTC, logement chauffé au gaz</div>
+    <div class="cc tall"><canvas id="c-ghist"></canvas></div>
+    <div id="gz-histsum" style="margin-top:10px"></div>
+    <div class="hint" style="margin-top:8px">Pointillés : tarif réglementé (relevés ponctuels, gelé par le bouclier tarifaire d'oct. 2021 à déc. 2022). Trait plein : prix repère mensuel de la CRE depuis juillet 2023. Valeurs relevées sur des comparateurs (Selectra, TotalEnergies, comparonslenergie…), à quelques dixièmes de centime près ; février et mars 2025 manquent.</div>
+  </div>
   <div class="card form" id="gz-cmpcard">
     <div class="h2">Comparer les offres</div>
     <div class="hint" style="margin-bottom:8px">Coût sur un an avec <b>votre</b> consommation, abonnement compris. Modifiez ou ajoutez les offres à comparer.</div>
@@ -516,7 +523,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026h";
+const APPV="09-12-2026i";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1152,6 +1159,32 @@ function gzYear(G){let k=null,how="";
   else if(G.dAll){let sh=0;G.iv.forEach(x=>sh+=gzShare(x.a,x.b));k=sh>.02?G.kAll/sh:G.kAll/G.dAll*365;how="estimée sur vos relevés, selon la saison";}}
  return k?{k,e:k*GZ.prix+(GZ.abo||0),full:how!=="saisie"&&G.full,how}:null;}
 function gzAlts(){return GZ.alts||GZ_ALTS.map(x=>({...x}));}
+// Historique du prix du gaz (€/kWh TTC, chauffage). Mettre à jour chaque mois avec le nouveau prix repère CRE.
+const GZ_TRV={"2020-01":.0550,"2021-01":.0513,"2021-10":.0873,"2022-12":.0873,"2023-01":.1035};
+const GZ_REP={"2023-07":.08195,"2023-08":.0841,"2023-09":.0822,"2023-10":.0932,"2023-11":.0978,"2023-12":.1041,
+ "2024-01":.1095,"2024-02":.0985,"2024-03":.0929,"2024-04":.0879,"2024-05":.0894,"2024-06":.0914,"2024-07":.1026,"2024-08":.1050,"2024-09":.1036,"2024-10":.1106,"2024-11":.1093,"2024-12":.1124,
+ "2025-01":.1175,"2025-04":.1214,"2025-05":.1162,"2025-06":.1100,"2025-07":.1085,"2025-08":.1080,"2025-09":.1054,"2025-10":.1034,"2025-11":.1035,"2025-12":.1028,
+ "2026-01":.10192,"2026-02":.09983,"2026-03":.10514,"2026-04":.10415,"2026-05":.12558,"2026-06":.11789,"2026-07":.12766,"2026-08":.12558,"2026-09":.13474,"2026-10":.14557,"2026-11":.15760,"2026-12":.16896};
+let gHistFrom=2020;
+// bandes et repères verticaux pour le graphe d'historique
+const bandPlug={id:"bands",beforeDatasetsDraw(ch){const o=ch.options.plugins.bands;if(!o||!o.list)return;const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();
+ o.list.forEach(b=>{const i0=ch.data.labels.indexOf(b.from),i1=ch.data.labels.indexOf(b.to);if(i0<0&&i1<0)return;const x0=i0<0?a.left:x.getPixelForValue(i0),x1=i1<0?a.right:x.getPixelForValue(i1);
+  ctx.fillStyle=b.color;ctx.fillRect(x0,a.top,Math.max(1,x1-x0),a.bottom-a.top);ctx.fillStyle=LIGHT.matches?"#5d6673":"#8b95a3";ctx.font="10px -apple-system,sans-serif";ctx.textBaseline="top";ctx.fillText(b.label,Math.max(a.left+2,x0+3),a.top+3);});ctx.restore();}};
+function renderGzHist(){const labs=[],keys=[];for(let y=gHistFrom;y<=2026;y++)for(let m=1;m<=12;m++){keys.push(y+"-"+p2(m));labs.push(MO[m-1]+" "+String(y).slice(2));}
+ const trv=keys.map(k=>GZ_TRV[k]??null),rep=keys.map(k=>GZ_REP[k]??null),hasTrv=trv.some(v=>v!=null);
+ const all=[...Object.entries(GZ_TRV),...Object.entries(GZ_REP)].filter(([k])=>+k.slice(0,4)>=gHistFrom).sort((a,b)=>a[0]<b[0]?-1:1);
+ const mn=all.reduce((m,x)=>x[1]<m[1]?x:m),mx=all.reduce((m,x)=>x[1]>m[1]?x:m),last=all[all.length-1],k12=(+last[0].slice(0,4)-1)+last[0].slice(4),y12=GZ_REP[k12]||GZ_TRV[k12];
+ const nm=k=>MO[+k.slice(5)-1]+" "+k.slice(0,4),alts=gzAlts().filter(x=>x.p>0&&!/repère/i.test(x.n)),fixed=alts.sort((a,b)=>a.p-b.p)[0];
+ const flat=(v,label,color)=>({type:"line",label,data:keys.map(()=>v),borderColor:color,borderDash:[5,4],borderWidth:1.2,pointRadius:0,fill:false});
+ const ctx=$("c-ghist").getContext("2d"),g=ctx.createLinearGradient(0,0,0,260);g.addColorStop(0,"rgba(249,115,22,.35)");g.addColorStop(1,"rgba(249,115,22,0)");
+ const sets=[{type:"line",label:"Prix repère CRE",data:rep,borderColor:"#f97316",backgroundColor:g,fill:true,tension:.3,borderWidth:2.2,pointRadius:0,pointHoverRadius:4,spanGaps:true}];
+ if(hasTrv)sets.push({type:"line",label:"Tarif réglementé",data:trv,borderColor:"#f59e0b",borderDash:[3,3],borderWidth:2,tension:0,pointRadius:3,pointBackgroundColor:"#f59e0b",spanGaps:true,fill:false});
+ if(GZ.prix)sets.push(flat(GZ.prix,"Mon prix actuel","#3b82f6"));if(fixed)sets.push(flat(fixed.p,fixed.n,"#22c55e"));
+ mk("c-ghist",{type:"line",data:{labels:labs,datasets:sets},options:{interaction:{mode:"index",intersect:false},
+  scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:gHistFrom<2023?4:6,callback:function(v){const l=this.getLabelForValue(v);return gHistFrom<2023?"20"+l.slice(-2):l;}}},y:{beginAtZero:false,suggestedMin:.04,ticks:{maxTicksLimit:6,callback:v=>nf(v*100,0)+" c"}}},
+  plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:12,boxHeight:2,font:{size:10}}},bands:{list:gHistFrom<=2022?[{from:"oct. 21",to:"déc. 22",label:"bouclier",color:LIGHT.matches?"rgba(59,130,246,.07)":"rgba(59,130,246,.10)"}]:[]},
+   tooltip:{filter:i=>i.parsed.y!=null&&i.datasetIndex<2||i.dataIndex===i.chart.data.labels.length-1,callbacks:{label:i=>` ${i.dataset.label} : ${nf(i.parsed.y,4)} €/kWh`}}}},plugins:[bandPlug]});
+ $("gz-histsum").innerHTML=`<div class="tz-stats" style="text-align:center"><div><b class="gn">${nf(mn[1]*100,1)} c</b><span class="xs mu">plus bas · ${nm(mn[0])}</span></div><div><b class="rd">${nf(mx[1]*100,1)} c</b><span class="xs mu">plus haut · ${nm(mx[0])}</span></div><div><b>${y12?(last[1]>=y12?"+":"−")+Math.round(Math.abs(last[1]/y12-1)*100)+" %":"—"}</b><span class="xs mu">sur 12 mois</span></div></div>`;}
 function renderGzCmp(){const G=gzCalc(),Y=gzYear(G),out=$("gz-cmp"),alts=gzAlts();
  $("gz-alts").innerHTML=alts.map((x,i)=>`<tr><td><input data-i="${i}" data-k="n" value="${aiEsc(x.n||"")}" style="width:100%;min-width:120px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><input data-i="${i}" data-k="p" inputmode="decimal" value="${x.p?String(x.p).replace(".",","):""}" style="width:72px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><input data-i="${i}" data-k="a" inputmode="decimal" value="${x.a?String(x.a).replace(".",","):""}" placeholder="=" style="width:72px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><button class="gz-delalt" data-i="${i}" style="color:var(--rd);padding:2px 6px">✕</button></td></tr>`).join("");
  if(!Y||!GZ.prix){out.innerHTML=`<div class="hint">Renseignez le prix du kWh, l'abonnement et une consommation (relevés ou consommation connue) dans « Mon contrat gaz ».</div>`;return;}
@@ -1165,7 +1198,7 @@ function gzHome(){const el=$("gz-home");if(!el)return;const G=gzCalc();
  el.innerHTML=`<b style="color:var(--tx)">${kwh(L.k/L.d,1)}/jour</b> · ${eur((L.e+L.ab)/L.d)}/jour sur la dernière période`+(Y&&GZ.prix?`<br>≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus${Y.full?"":" (estimation)"}`:"")+`<br>Dernier relevé ${ago<1?"aujourd'hui":ago<2?"hier":"il y a "+ago+" j"}${ago>=30?" — pensez à relever le compteur":""}`;}
 function renderGaz(){$("gz-offre").value=GZ.offre||"";$("gz-an").value=GZ.an?String(GZ.an):"";$("gz-ra").value=GZ.ref&&GZ.ref.a||"";$("gz-rb").value=GZ.ref&&GZ.ref.b||"";$("gz-rk").value=GZ.ref&&GZ.ref.kwh?String(GZ.ref.kwh):"";
  {const Y0=gzYear(gzCalc());$("gz-anhint").innerHTML=Y0?`Consommation annuelle retenue : <b>${nf(Y0.k,0)} kWh</b> (${Y0.how}).`:"";}
- renderGzCmp();$("gz-prix").value=GZ.prix?String(GZ.prix).replace(".",","):"";$("gz-abo").value=GZ.abo?String(GZ.abo).replace(".",","):"";$("gz-coef").value=GZ.coef?String(GZ.coef).replace(".",","):"";
+ renderGzCmp();try{renderGzHist();}catch(e){window.showErr&&window.showErr("Historique gaz : "+e.message);}$("gz-prix").value=GZ.prix?String(GZ.prix).replace(".",","):"";$("gz-abo").value=GZ.abo?String(GZ.abo).replace(".",","):"";$("gz-coef").value=GZ.coef?String(GZ.coef).replace(".",","):"";
  if(!$("gz-date").value){const d=new Date();$("gz-date").value=d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
  const G=gzCalc(),sum=$("gz-sum"),miss=[!GZ.prix&&"prix du kWh",!GZ.abo&&"abonnement",!GZ.coef&&"coefficient (11,2 utilisé par défaut)"].filter(Boolean);
  if(!G.last){const Y=gzYear(G);sum.innerHTML=(Y&&GZ.prix?`<ul class="list"><li><span>Sur un an</span><span>${nf(Y.k,0)} kWh ≈ <b class="ye">${eur(Y.e,0)}</b></span></li><li class="xs" style="display:block;color:var(--mu)">Consommation ${Y.how}. Abonnement compris.</li></ul>`:"")+`<div class="hint">Ajoutez au moins <b>2 relevés</b> (par exemple l'index de votre dernière facture et celui d'aujourd'hui) et renseignez les prix plus bas.</div>`;$("gz-chartcard").hidden=true;}
@@ -1192,6 +1225,7 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");$("gz-back").onclick=()=
  ["gz-ra","gz-rb","gz-rk"].forEach(id=>$(id).addEventListener("change",()=>{GZ.ref={a:$("gz-ra").value,b:$("gz-rb").value,kwh:gzNum($("gz-rk").value)};gzSave();renderGaz();}));
  $("gz-alts").addEventListener("change",e=>{const i=+e.target.dataset.i,k=e.target.dataset.k;if(isNaN(i))return;const A=gzAlts();A[i][k]=k==="n"?e.target.value:gzNum(e.target.value)||null;GZ.alts=A;gzSave();renderGaz();});
  $("gz-alts").addEventListener("click",e=>{const b=e.target.closest(".gz-delalt");if(!b)return;const A=gzAlts();A.splice(+b.dataset.i,1);GZ.alts=A;gzSave();renderGaz();});
+ $("seg-ghist").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;gHistFrom=+b.dataset.y;$("seg-ghist").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderGzHist();});
  $("gz-addalt").onclick=()=>{const A=gzAlts();A.push({n:"Autre offre",p:null,a:null});GZ.alts=A;gzSave();renderGaz();};
  $("gz-exp").onclick=()=>copyText(JSON.stringify(GZ));
  $("gz-imp").onclick=()=>{const t=prompt("Collez ici les données copiées depuis l'autre appareil :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;const rel=(Array.isArray(o.rel)?o.rel:[]).filter(x=>x&&isFinite(x.t)&&isFinite(x.idx)),m=new Map(GZ.rel.map(x=>[x.t,x]));rel.forEach(x=>m.set(+x.t,{t:+x.t,idx:+x.idx}));
