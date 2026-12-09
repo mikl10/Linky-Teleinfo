@@ -318,8 +318,29 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   </div>
   <div class="card" id="gz-chartcard">
     <div class="ch"><div class="lbl">Par mois</div><div class="seg mini" id="seg-gunit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
-    <div class="cc"><canvas id="c-gaz"></canvas></div>
-    <div class="hint" style="margin-top:8px">Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).</div>
+    <div class="cc tall"><canvas id="c-gaz"></canvas></div>
+    <div class="hint" style="margin-top:8px" id="gz-charthint">Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).</div>
+  </div>
+  <div class="card" id="gz-statcard" hidden>
+    <div class="h2">📊 Mes statistiques gaz</div>
+    <div id="gz-stats"></div>
+    <div class="lbl" style="margin:14px 0 6px">Année par année (kWh par mois)</div>
+    <div class="cc"><canvas id="c-gyear"></canvas></div>
+    <div class="tbl" id="gz-ytbl"></div>
+  </div>
+  <div class="card form">
+    <div class="h2">Historique GRDF</div>
+    <div class="hint">Importez le fichier « Relevés mensuels » (CSV) téléchargé sur votre espace GRDF. Les mois sont enregistrés dans votre base InfluxDB (tableau <code>gaz_mois</code>) : ils sont visibles depuis tous vos appareils et ne quittent pas votre réseau. Réimporter le même fichier ne crée pas de doublon.</div>
+    <input type="file" id="gz-csv" accept=".csv,text/csv,text/plain" hidden>
+    <button class="btn pri" id="gz-csvbtn" style="width:100%;margin-top:8px">Importer un fichier GRDF (CSV)</button>
+    <div class="hint" id="gz-csvhint" style="margin-top:6px"></div>
+    <div class="lbl" style="margin:14px 0 4px">Événements affichés sur les graphiques</div>
+    <div id="gz-evts" class="hint"></div>
+    <div class="f2" style="margin-top:6px">
+      <div class="fg"><label>Date</label><input id="gz-evd" type="date"></div>
+      <div class="fg"><label>Événement</label><input id="gz-evl" placeholder="ex : Nouvelle chaudière"></div>
+    </div>
+    <button class="btn" id="gz-evadd" style="width:100%">Ajouter l'événement</button>
   </div>
   <div class="card form">
     <div class="h2">Nouveau relevé</div>
@@ -527,7 +548,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026k";
+const APPV="09-12-2026l";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1167,16 +1188,61 @@ function gzShare(a,b){const tot=GZ_MO.reduce((x,y)=>x+y,0);let sh=0;for(let t=a;
 const gzDate=v=>{if(!v)return null;const [y,m,d]=String(v).split("-").map(Number);return y?new Date(y,m-1,d,12).getTime():null;};try{Object.assign(GZ,JSON.parse(localStorage.getItem("teleinfo_gaz")||"{}"));}catch(e){}
 const gzNum=v=>{const n=parseFloat(String(v||"").replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0;};
 function gzSave(){try{localStorage.setItem("teleinfo_gaz",JSON.stringify(GZ));}catch(e){}}
+/* ----- Historique gaz dans InfluxDB (mesures gaz_mois et gaz_evt) ----- */
+let GZI=[],GZE=[];try{const c=JSON.parse(localStorage.getItem("teleinfo_gazdb")||"null");if(c){GZI=c.m||[];GZE=c.e||[];}}catch(e){}
+async function loadGzDb(){const m=await q(`SELECT "kwh","m3","coef","index_debut","index_fin" FROM "gaz_mois" WHERE time > now() - 20y`),e=await q(`SELECT "label" FROM "gaz_evt" WHERE time > now() - 30y`);
+ if(m)GZI=m.values.map(v=>({t:new Date(v[0]).getTime(),kwh:+v[1],m3:+v[2],coef:+v[3],i0:+v[4],i1:+v[5]})).filter(x=>x.kwh>=0).sort((a,b)=>a.t-b.t);
+ if(e)GZE=e.values.filter(v=>v[1]).map(v=>({t:new Date(v[0]).getTime(),l:String(v[1])})).sort((a,b)=>a.t-b.t);
+ try{localStorage.setItem("teleinfo_gazdb",JSON.stringify({m:GZI,e:GZE,at:Date.now()}));}catch(x){}return GZI;}
+async function influxWrite(lines){const s=ix(),p=new URLSearchParams({db:s.db,precision:"s"});if(s.user)p.set("u",s.user);if(s.pass)p.set("p",s.pass);
+ const r=await fetch(s.url+"/write?"+p,{method:"POST",headers:{"Content-Type":"text/plain; charset=utf-8"},body:lines.join("\n")});if(!r.ok)throw new Error("InfluxDB a refusé l'écriture (HTTP "+r.status+") "+(await r.text()).slice(0,140));}
+const lpStr=v=>'"'+String(v).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"';
+// lit le CSV « Relevés mensuels » de GRDF : date début ; date fin ; type ; index début ; index fin ; m3 ; coef ; kWh
+function parseGrdf(txt){const out=[];txt.split(/\r?\n/).forEach(l=>{const c=l.split(";").map(x=>x.trim());if(c.length<8||!/^\d{4}-\d{2}-\d{2}$/.test(c[0]))return;const n=x=>parseFloat(String(x).replace(",","."));
+ const [y,m,d]=c[0].split("-").map(Number),t=Math.round(new Date(y,m-1,d).getTime()/1000),kwh=n(c[7]),m3=n(c[5]);if(!isFinite(kwh))return;
+ out.push(`gaz_mois,source=grdf,releve=${/r.el/i.test(c[2])?"reel":"estime"} index_debut=${n(c[3])},index_fin=${n(c[4])},m3=${m3},coef=${n(c[6])},kwh=${kwh} ${t}`);});return out;}
+// ligne verticale « événement » sur les graphes à barres mensuelles
+const evtPlug={id:"evt",afterDatasetsDraw(ch){const o=ch.options.plugins.evt;if(!o||!o.list||!o.list.length)return;const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();
+ o.list.forEach(ev=>{if(ev.i==null||ev.i<0)return;const w=ch.data.labels.length>1?x.getPixelForValue(1)-x.getPixelForValue(0):a.width,px=x.getPixelForValue(ev.i)-w/2+w*ev.f;
+  ctx.strokeStyle="#ef4444";ctx.setLineDash([4,3]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,a.top);ctx.lineTo(px,a.bottom);ctx.stroke();ctx.setLineDash([]);
+  ctx.font="600 10.5px -apple-system,BlinkMacSystemFont,sans-serif";const tw=ctx.measureText(ev.l).width,tx=Math.min(Math.max(px-tw/2,a.left),a.right-tw-6);
+  ctx.fillStyle=LIGHT.matches?"rgba(255,255,255,.92)":"rgba(21,24,29,.92)";ctx.fillRect(tx-3,a.top+2,tw+6,16);ctx.fillStyle="#ef4444";ctx.textBaseline="middle";ctx.fillText(ev.l,tx,a.top+10);});ctx.restore();}};
+function gzEvtList(keys){return GZE.map(e=>{const d=new Date(e.t),k=d.getFullYear()*12+d.getMonth(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return{i:keys.indexOf(k),f:(d.getDate()-.5)/dim,l:"▼ "+e.l};});}
+function renderGzStats(){const card=$("gz-statcard");if(!GZI.length){card.hidden=true;return;}card.hidden=false;
+ const byKey={};GZI.forEach(m=>{const d=new Date(m.t);byKey[d.getFullYear()*12+d.getMonth()]=m;});const keys=Object.keys(byKey).map(Number).sort((a,b)=>a-b),last=keys[keys.length-1];
+ const sumK=(a,b)=>{let k=0,n=0;for(let x=a;x<=b;x++)if(byKey[x]){k+=byKey[x].kwh;n++;}return{k,n};};
+ const y12=sumK(last-11,last),p12=sumK(last-23,last-12),pm=k=>GZ_REP[Math.floor(k/12)+"-"+p2(k%12+1)]||GZ.prix||0;
+ let e12=0;for(let x=last-11;x<=last;x++)if(byKey[x])e12+=byKey[x].kwh*pm(x);
+ const lastLab=MO[last%12]+" "+Math.floor(last/12),ev=GZE[0];let evTxt="";
+ if(ev){const d=new Date(ev.t),k0=d.getFullYear()*12+d.getMonth()+(d.getDate()>15?1:0),aft=sumK(k0,k0+11),bef=sumK(k0-12,k0-1);
+  if(aft.n===12&&bef.n===12)evTxt=`<li><span>${aiEsc(ev.l)} (${d.toLocaleDateString("fr-FR")})</span><span><b class="${aft.k<bef.k?"gn":"rd"}">${aft.k<bef.k?"−":"+"}${Math.round(Math.abs(aft.k/bef.k-1)*100)} %</b><br><span class="xs mu">${nf(aft.k,0)} kWh les 12 mois après · ${nf(bef.k,0)} kWh les 12 mois avant</span></span></li>`;}
+ const summer=[6,7].map(mm=>keys.filter(k=>k%12===mm&&k>last-12)).flat(),sk=summer.reduce((n,k)=>n+byKey[k].kwh,0),sdays=summer.reduce((n,k)=>n+new Date(Math.floor(k/12),k%12+1,0).getDate(),0);
+ const maxK=keys.reduce((m,k)=>byKey[k].kwh>byKey[m].kwh?k:m,keys[0]);
+ $("gz-stats").innerHTML=`<ul class="list"><li><span>12 derniers mois (jusqu'à ${lastLab})</span><span><b>${nf(y12.k,0)} kWh</b>${p12.n===12?` <span class="dl ${y12.k>p12.k?"up":"down"}">${y12.k>p12.k?"▲":"▼"} ${Math.round(Math.abs(y12.k/p12.k-1)*100)} %</span>`:""}<br><span class="xs mu">≈ ${eur(e12+(GZ.abo||0),0)} abonnement compris (prix repère de chaque mois)</span></span></li>
+  ${evTxt}<li><span>Mois le plus gourmand</span><span>${MO[maxK%12]} ${Math.floor(maxK/12)} · ${nf(byKey[maxK].kwh,0)} kWh</span></li>
+  ${sdays?`<li><span>Talon d'été (eau chaude, cuisson)</span><span>${kwh(sk/sdays,1)} par jour<br><span class="xs mu">juillet-août · ≈ ${nf(sk/sdays*365,0)} kWh/an hors chauffage</span></span></li>`:""}</ul>
+  <div class="hint" style="margin-top:6px">Les écarts d'une année à l'autre dépendent aussi de la météo : un hiver doux fait baisser la consommation, avec ou sans nouvelle chaudière.</div>`;
+ const years=[...new Set(keys.map(k=>Math.floor(k/12)))],pal=["#64748b","#a78bfa","#22d3ee","#22c55e","#f59e0b","#ef4444"];
+ mk("c-gyear",{type:"line",data:{labels:MO,datasets:years.map((y,i)=>({label:String(y),data:MO.map((_,m)=>byKey[y*12+m]?byKey[y*12+m].kwh:null),borderColor:pal[(pal.length-years.length+i)%pal.length],backgroundColor:pal[(pal.length-years.length+i)%pal.length],borderWidth:i===years.length-1?2.6:1.6,pointRadius:2.5,tension:.3,spanGaps:false}))},
+  options:{interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{beginAtZero:true,ticks:{maxTicksLimit:5,callback:v=>nf(v,0)}}},plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:12,boxHeight:3,font:{size:11}}},tooltip:{callbacks:{label:i=>` ${i.dataset.label} : ${nf(i.parsed.y,0)} kWh`}}}}});
+ $("gz-ytbl").innerHTML=`<table><thead><tr><th>Année</th><th>kWh</th><th>m³</th><th>Mois</th></tr></thead><tbody>${years.map(y=>{const ks=keys.filter(k=>Math.floor(k/12)===y);return `<tr><td>${y}</td><td><b>${nf(ks.reduce((n,k)=>n+byKey[k].kwh,0),0)}</b></td><td>${nf(ks.reduce((n,k)=>n+byKey[k].m3,0),0)}</td><td>${ks.length===12?"12":ks.length+" (incomplet)"}</td></tr>`;}).join("")}</tbody></table>`;
+ $("gz-evts").innerHTML=GZE.length?GZE.map(e=>`▼ <b>${aiEsc(e.l)}</b> · ${new Date(e.t).toLocaleDateString("fr-FR")}`).join("<br>"):"Aucun événement.";}
 function gzCalc(){const coef=GZ.coef||11.2,r=[...GZ.rel].sort((a,b)=>a.t-b.t),iv=[];
  for(let i=1;i<r.length;i++){const d=(r[i].t-r[i-1].t)/864e5,m3=r[i].idx-r[i-1].idx;if(d<=0||m3<0)continue;const k=m3*coef;iv.push({a:r[i-1].t,b:r[i].t,d,m3,k,e:k*GZ.prix,ab:(GZ.abo||0)/365*d});}
  const mo={};iv.forEach(x=>{const kd=x.k/x.d;for(let t=x.a;t<x.b;t+=864e5){const f=Math.min(1,(x.b-t)/864e5),dt=new Date(t),key=dt.getFullYear()*12+dt.getMonth();const o=mo[key]||(mo[key]={key,k:0,days:0});o.k+=kd*f;o.days+=f;}});
- const months=Object.values(mo).sort((a,b)=>a.key-b.key).map(o=>({...o,e:o.k*GZ.prix,ab:(GZ.abo||0)/365*o.days,lab:MO[o.key%12]+" "+String(Math.floor(o.key/12)).slice(2)}));
+ GZI.forEach(m=>{const d=new Date(m.t),key=d.getFullYear()*12+d.getMonth();mo[key]={key,k:m.kwh,m3:m.m3,days:new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),grdf:true};});
+ const pm=key=>GZ_REP[Math.floor(key/12)+"-"+p2(key%12+1)]||GZ.prix;
+ const months=Object.values(mo).sort((a,b)=>a.key-b.key).map(o=>({...o,e:o.k*(o.grdf?pm(o.key):GZ.prix),ab:(GZ.abo||0)/365*o.days,lab:MO[o.key%12]+" "+String(Math.floor(o.key/12)).slice(2)}));
  const now=Date.now(),y0=now-365*864e5;let k365=0,d365=0;iv.forEach(x=>{const a=Math.max(x.a,y0),b=Math.min(x.b,now);if(b>a){const d=(b-a)/864e5;k365+=x.k/x.d*d;d365+=d;}});
  const kAll=iv.reduce((n,x)=>n+x.k,0),dAll=iv.reduce((n,x)=>n+x.d,0);
- return{r,iv,months,last:iv[iv.length-1]||null,coef,k365,d365,kAll,dAll,full:d365>=330};}
+ let last=iv[iv.length-1]||null;
+ if(GZI.length){const g=GZI[GZI.length-1],d=new Date(g.t),b=new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),dd=(b-g.t)/864e5;
+  if(!last||b>=last.b)last={a:g.t,b,d:dd,m3:g.m3,k:g.kwh,e:g.kwh*GZ.prix,ab:(GZ.abo||0)/365*dd,grdf:true};
+  const lk=months[months.length-1].key,l12=months.filter(m=>m.key>lk-12);if(l12.length===12){k365=l12.reduce((n,m)=>n+m.k,0);d365=365;}}
+ return{r,iv,months,last,coef:GZI.length?GZI[GZI.length-1].coef||coef:coef,k365,d365,kAll,dAll,full:d365>=330};}
 function gzYear(G){let k=null,how="";
  if(GZ.an>0){k=GZ.an;how="saisie";}
- else if(G.full){k=G.k365*365/G.d365;how="12 derniers mois de relevés";}
+ else if(G.full){k=G.k365*365/G.d365;how=GZI.length?"12 derniers mois GRDF":"12 derniers mois de relevés";}
  else{const R=GZ.ref,ra=R&&gzDate(R.a),rb=R&&gzDate(R.b);
   if(ra&&rb&&rb>ra&&R.kwh>0){k=R.kwh/gzShare(ra,rb+864e5);how=`estimée sur ${nf(R.kwh,0)} kWh du ${new Date(ra).toLocaleDateString("fr-FR")} au ${new Date(rb).toLocaleDateString("fr-FR")}, selon la saison`;}
   else if(G.dAll){let sh=0;G.iv.forEach(x=>sh+=gzShare(x.a,x.b));k=sh>.02?G.kAll/sh:G.kAll/G.dAll*365;how="estimée sur vos relevés, selon la saison";}}
@@ -1217,23 +1283,29 @@ function renderGzCmp(){const G=gzCalc(),Y=gzYear(G),out=$("gz-cmp"),alts=gzAlts(
 function gzHome(){const el=$("gz-home");if(!el)return;const G=gzCalc();
  const Yh=gzYear(G);if(!G.last&&Yh&&GZ.prix){el.innerHTML=`≈ <b class="ye">${eur(Yh.e,0)}/an</b> abonnement inclus · ${nf(Yh.k,0)} kWh/an${GZ.offre?"<br>"+aiEsc(GZ.offre):""}`;return;}
  if(!G.last){el.innerHTML=GZ.rel.length?"Ajoutez un 2ᵉ relevé pour voir votre consommation.":"Suivez aussi votre gaz : saisissez de temps en temps l'index du compteur.";return;}
- const L=G.last,Y=gzYear(G),ago=Math.round((Date.now()-G.r[G.r.length-1].t)/864e5);
+ const L=G.last,Y=gzYear(G);
+ if(L.grdf){const d=new Date(L.a);el.innerHTML=`<b style="color:var(--tx)">${MO[d.getMonth()]} ${d.getFullYear()} : ${nf(L.k,0)} kWh</b> · ${kwh(L.k/L.d,1)}/jour`+(Y?`<br>12 derniers mois : ${nf(Y.k,0)} kWh${GZ.prix?` ≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus`:""}`:"")+`<br><span class="xs">Historique GRDF · pensez à importer le fichier du mois</span>`;return;}
+ const ago=Math.round((Date.now()-G.r[G.r.length-1].t)/864e5);
  el.innerHTML=`<b style="color:var(--tx)">${kwh(L.k/L.d,1)}/jour</b> · ${eur((L.e+L.ab)/L.d)}/jour sur la dernière période`+(Y&&GZ.prix?`<br>≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus${Y.full?"":" (estimation)"}`:"")+`<br>Dernier relevé ${ago<1?"aujourd'hui":ago<2?"hier":"il y a "+ago+" j"}${ago>=30?" — pensez à relever le compteur":""}`;}
-function renderGaz(){$("gz-offre").value=GZ.offre||"";$("gz-promo").value=GZ.promo||"";$("gz-an").value=GZ.an?String(GZ.an):"";$("gz-ra").value=GZ.ref&&GZ.ref.a||"";$("gz-rb").value=GZ.ref&&GZ.ref.b||"";$("gz-rk").value=GZ.ref&&GZ.ref.kwh?String(GZ.ref.kwh):"";
+let gzDbAt=0;
+function renderGaz(){if(Date.now()-gzDbAt>6e4){gzDbAt=Date.now();loadGzDb().then(()=>{if(view==="gaz")renderGaz();gzHome();}).catch(()=>{});}
+ $("gz-offre").value=GZ.offre||"";$("gz-promo").value=GZ.promo||"";$("gz-an").value=GZ.an?String(GZ.an):"";$("gz-ra").value=GZ.ref&&GZ.ref.a||"";$("gz-rb").value=GZ.ref&&GZ.ref.b||"";$("gz-rk").value=GZ.ref&&GZ.ref.kwh?String(GZ.ref.kwh):"";
  {const Y0=gzYear(gzCalc());$("gz-anhint").innerHTML=Y0?`Consommation annuelle retenue : <b>${nf(Y0.k,0)} kWh</b> (${Y0.how}).`:"";}
  renderGzCmp();try{renderGzHist();}catch(e){window.showErr&&window.showErr("Historique gaz : "+e.message);}$("gz-prix").value=GZ.prix?String(GZ.prix).replace(".",","):"";$("gz-abo").value=GZ.abo?String(GZ.abo).replace(".",","):"";$("gz-coef").value=GZ.coef?String(GZ.coef).replace(".",","):"";
  if(!$("gz-date").value){const d=new Date();$("gz-date").value=d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
  const G=gzCalc(),sum=$("gz-sum"),miss=[!GZ.prix&&"prix du kWh",!GZ.abo&&"abonnement",!GZ.coef&&"coefficient (11,2 utilisé par défaut)"].filter(Boolean);
  if(!G.last){const Y=gzYear(G);sum.innerHTML=(Y&&GZ.prix?`<ul class="list"><li><span>Sur un an</span><span>${nf(Y.k,0)} kWh ≈ <b class="ye">${eur(Y.e,0)}</b></span></li><li class="xs" style="display:block;color:var(--mu)">Consommation ${Y.how}. Abonnement compris.</li></ul>`:"")+`<div class="hint">Ajoutez au moins <b>2 relevés</b> (par exemple l'index de votre dernière facture et celui d'aujourd'hui) et renseignez les prix plus bas.</div>`;$("gz-chartcard").hidden=true;}
  else{const L=G.last,Y=gzYear(G);$("gz-chartcard").hidden=false;
-  sum.innerHTML=`<ul class="list"><li><span>Dernière période</span><span>${new Date(L.a).toLocaleDateString("fr-FR")} → ${new Date(L.b).toLocaleDateString("fr-FR")} (${Math.round(L.d)} j)</span></li>
+  sum.innerHTML=`<ul class="list"><li><span>${L.grdf?"Dernier mois GRDF":"Dernière période"}</span><span>${L.grdf?new Date(L.a).toLocaleDateString("fr-FR",{month:"long",year:"numeric"}):`${new Date(L.a).toLocaleDateString("fr-FR")} → ${new Date(L.b).toLocaleDateString("fr-FR")} (${Math.round(L.d)} j)`}</span></li>
   <li><span>Consommation</span><span>${nf(L.m3,1)} m³ · ${kwh(L.k,0)}</span></li><li><span>Par jour</span><span><b>${kwh(L.k/L.d,1)}</b> · ${eur(L.e/L.d)}${GZ.abo?" + abo "+eur(L.ab/L.d):""}</span></li>
   <li><span>Coût de la période</span><span><b class="ye">${eur(L.e+L.ab)}</b></span></li>`+
   (Y?`<li><span>Sur un an</span><span>${nf(Y.k,0)} kWh${GZ.prix?` ≈ <b class="ye">${eur(Y.e,0)}</b>`:""}</span></li><li class="xs" style="display:block;color:var(--mu)">${Y.full?"Calculé sur les 12 derniers mois.":"Estimation à partir de vos relevés : le gaz dépend beaucoup de la saison (chauffage), elle s'affinera avec un an de relevés."}</li>`:"")+`</ul>`+
   (miss.length?`<div class="hint" style="margin-top:8px">⚠ À renseigner : ${miss.join(", ")}.</div>`:"");
-  const ms=G.months.slice(-13),o=barOpts(gUnit);o.scales.y.grace="12%";o.plugins.tot={on:true,max:13};
+  const ms=G.months.slice(GZI.length?-36:-13),o=barOpts(gUnit);o.scales.y.grace="12%";o.plugins.tot={on:true,max:13};o.plugins.evt={list:gzEvtList(ms.map(m=>m.key))};
+  $("gz-charthint").textContent=GZI.length?"Relevés mensuels GRDF"+(G.r.length>1?" puis vos relevés":"")+". En €, coût estimé au prix repère de chaque mois, abonnement inclus (gris).":"Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).";
   const sets=gUnit==="e"?[{label:"Gaz",data:ms.map(m=>m.e),backgroundColor:"#f97316",borderRadius:2,stack:"a",maxBarThickness:26},{label:"Abonnement",data:ms.map(m=>m.ab),backgroundColor:"#94a3b8",borderRadius:2,stack:"a",maxBarThickness:26}]:[{label:"Gaz",data:ms.map(m=>m.k),backgroundColor:"#f97316",borderRadius:2,stack:"a",maxBarThickness:26}];
-  mk("c-gaz",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:sets},options:o,plugins:[totPlug]});}
+  mk("c-gaz",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:sets},options:o,plugins:[totPlug,evtPlug]});}
+ try{renderGzStats();}catch(e){window.showErr&&window.showErr("Statistiques gaz : "+e.message);}
  const rr=[...G.r].reverse();$("gz-list").innerHTML=rr.length?`<table><thead><tr><th>Date</th><th>Index m³</th><th>kWh/j</th><th></th></tr></thead><tbody>`+rr.map(x=>{const v=G.iv.find(i=>i.b===x.t);return `<tr><td>${new Date(x.t).toLocaleDateString("fr-FR")}</td><td>${nf(x.idx,x.idx%1?3:0)}</td><td>${v?nf(v.k/v.d,1):"–"}</td><td><button class="gz-del" data-t="${x.t}" aria-label="Supprimer" style="color:var(--rd);padding:2px 6px">✕</button></td></tr>`;}).join("")+`</tbody></table>`:"";}
 function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");$("gz-back").onclick=()=>go("home");
  $("seg-gunit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;gUnit=b.dataset.u;$("seg-gunit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderGaz();});
@@ -1249,6 +1321,13 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");$("gz-back").onclick=()=
  $("gz-alts").addEventListener("change",e=>{const i=+e.target.dataset.i,k=e.target.dataset.k;if(isNaN(i))return;const A=gzAlts();A[i][k]=k==="n"?e.target.value:gzNum(e.target.value)||null;GZ.alts=A;gzSave();renderGaz();});
  $("gz-alts").addEventListener("click",e=>{const b=e.target.closest(".gz-delalt");if(!b)return;const A=gzAlts();A.splice(+b.dataset.i,1);GZ.alts=A;gzSave();renderGaz();});
  $("seg-ghist").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;gHistFrom=+b.dataset.y;$("seg-ghist").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderGzHist();});
+ $("gz-csvbtn").onclick=()=>$("gz-csv").click();
+ $("gz-csv").addEventListener("change",async e=>{const f=e.target.files[0],h=$("gz-csvhint");if(!f)return;h.textContent="Lecture…";
+  try{const lines=parseGrdf(await f.text());if(!lines.length)throw new Error("aucune ligne reconnue (format GRDF « Relevés mensuels » attendu)");h.textContent=`Envoi de ${lines.length} mois dans InfluxDB…`;
+   await influxWrite(lines);await loadGzDb();gzDbAt=Date.now();h.innerHTML=`<span class="gn">✓ ${lines.length} mois importés.</span>`;renderGaz();gzHome();}
+  catch(x){h.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}e.target.value="";});
+ $("gz-evadd").onclick=async()=>{const d=gzDate($("gz-evd").value),l=$("gz-evl").value.trim(),h=$("gz-csvhint");if(!d||!l){toast("Date et événement requis");return;}
+  try{await influxWrite([`gaz_evt label=${lpStr(l)} ${Math.round(d/1000)}`]);await loadGzDb();$("gz-evl").value="";toast("Événement ajouté");renderGaz();}catch(x){h.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}};
  $("gz-addalt").onclick=()=>{const A=gzAlts();A.push({n:"Autre offre",p:null,a:null});GZ.alts=A;gzSave();renderGaz();};
  $("gz-exp").onclick=()=>copyText(JSON.stringify(GZ));
  $("gz-imp").onclick=()=>{const t=prompt("Collez ici les données copiées depuis l'autre appareil :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;const rel=(Array.isArray(o.rel)?o.rel:[]).filter(x=>x&&isFinite(x.t)&&isFinite(x.idx)),m=new Map(GZ.rel.map(x=>[x.t,x]));rel.forEach(x=>m.set(+x.t,{t:+x.t,idx:+x.idx}));
@@ -1338,7 +1417,7 @@ async function init(){
  $("seg-sim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;simDays=+b.dataset.d;localStorage.setItem("teleinfo_simdays",simDays);renderEco();});
  $("hcv-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hd)hcvDays=+b.dataset.hd;if(b.dataset.hs)hcvStep=+b.dataset.hs;updateHcv();});
  $("d-hcv").addEventListener("toggle",e=>{if(e.target.open)updateHcv();});
- $("btn-refresh").onclick=fullRefresh;aiInit();gzInit();tzInit();promoInit();renderPromoAlert();
+ $("btn-refresh").onclick=fullRefresh;aiInit();gzInit();tzInit();promoInit();renderPromoAlert();loadGzDb().then(()=>gzHome()).catch(()=>{});
  // tirer vers le bas pour rafraîchir
  const ptr=$("ptr");let pY=null,pD=0;
  addEventListener("touchstart",e=>{pY=!document.body.classList.contains("ai-on")&&window.scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
