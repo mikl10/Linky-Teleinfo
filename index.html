@@ -554,7 +554,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026o";
+const APPV="09-12-2026p";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1239,7 +1239,10 @@ function renderGzStats(){const card=$("gz-statcard");if(!GZI.length){card.hidden
  mk("c-gyear",{type:"line",data:{labels:MO,datasets:years.map((y,i)=>({label:String(y),data:MO.map((_,m)=>byKey[y*12+m]?byKey[y*12+m].kwh:null),borderColor:pal[(pal.length-years.length+i)%pal.length],backgroundColor:pal[(pal.length-years.length+i)%pal.length],borderWidth:i===years.length-1?2.6:1.6,pointRadius:2.5,tension:.3,spanGaps:false}))},
   options:{interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{beginAtZero:true,ticks:{maxTicksLimit:5,callback:v=>nf(v,0)}}},plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:12,boxHeight:3,font:{size:11}}},tooltip:{callbacks:{label:i=>` ${i.dataset.label} : ${nf(i.parsed.y,0)} kWh`}}}}});
  $("gz-ytbl").innerHTML=`<table><thead><tr><th>Année</th><th>kWh</th><th>m³</th><th>Mois</th></tr></thead><tbody>${years.map(y=>{const ks=keys.filter(k=>Math.floor(k/12)===y);return `<tr><td>${y}</td><td><b>${nf(ks.reduce((n,k)=>n+byKey[k].kwh,0),0)}</b></td><td>${nf(ks.reduce((n,k)=>n+byKey[k].m3,0),0)}</td><td>${ks.length===12?"12":ks.length+" (incomplet)"}</td></tr>`;}).join("")}</tbody></table>`;
- $("gz-evts").innerHTML=GZE.length?GZE.map(e=>`▼ <b>${aiEsc(e.l)}</b> · ${new Date(e.t).toLocaleDateString("fr-FR")}`).join("<br>"):"Aucun événement.";}
+ $("gz-evts").innerHTML=GZE.length?GZE.map(e=>`<div style="display:flex;align-items:center;gap:8px;padding:3px 0">▼ <span style="flex:1"><b>${aiEsc(e.l)}</b> · ${new Date(e.t).toLocaleDateString("fr-FR")}</span><button class="gz-evdel" data-t="${e.t}" aria-label="Supprimer" style="color:var(--rd);padding:4px 8px">✕</button></div>`).join(""):"Aucun événement.";}
+// supprime un point d'InfluxDB (DELETE nécessite un POST sur /query)
+async function influxDelete(meas,t){const s=ix(),p=new URLSearchParams({db:s.db,q:`DELETE FROM "${meas}" WHERE time = '${new Date(t).toISOString()}'`});if(s.user)p.set("u",s.user);if(s.pass)p.set("p",s.pass);
+ const r=await fetch(s.url+"/query",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:p.toString()}),j=await r.json().catch(()=>({}));const e=j.error||(j.results&&j.results[0]&&j.results[0].error);if(!r.ok||e)throw new Error("suppression refusée : "+(e||"HTTP "+r.status));}
 function gzCalc(){const coef=GZ.coef||11.2,r=[...GZ.rel].sort((a,b)=>a.t-b.t),iv=[];
  for(let i=1;i<r.length;i++){const d=(r[i].t-r[i-1].t)/864e5,m3=r[i].idx-r[i-1].idx;if(d<=0||m3<0)continue;const k=m3*coef;iv.push({a:r[i-1].t,b:r[i].t,d,m3,k,e:k*GZ.prix,ab:(GZ.abo||0)/365*d});}
  const mo={};iv.forEach(x=>{const kd=x.k/x.d;for(let t=x.a;t<x.b;t+=864e5){const f=Math.min(1,(x.b-t)/864e5),dt=new Date(t),key=dt.getFullYear()*12+dt.getMonth();const o=mo[key]||(mo[key]={key,k:0,days:0});o.k+=kd*f;o.days+=f;}});
@@ -1344,6 +1347,8 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");
   try{const lines=parseGrdf(await f.text());if(!lines.length)throw new Error("aucune ligne reconnue (format GRDF « Relevés mensuels » attendu)");h.textContent=`Envoi de ${lines.length} mois dans InfluxDB…`;
    await influxWrite(lines);await loadGzDb();gzDbAt=Date.now();h.innerHTML=`<span class="gn">✓ ${lines.length} mois importés.</span>`;renderGaz();gzHome();}
   catch(x){h.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}e.target.value="";});
+ $("gz-evts").addEventListener("click",async e=>{const b=e.target.closest(".gz-evdel");if(!b)return;const ev=GZE.find(x=>x.t===+b.dataset.t);if(!ev||!confirm(`Supprimer l'événement « ${ev.l} » du ${new Date(ev.t).toLocaleDateString("fr-FR")} ?`))return;
+  try{await influxDelete("gaz_evt",ev.t);await loadGzDb();toast("Événement supprimé");renderGaz();gzHome();}catch(x){$("gz-csvhint").innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}});
  $("gz-evadd").onclick=async()=>{const d=gzDate($("gz-evd").value),l=$("gz-evl").value.trim(),h=$("gz-csvhint");if(!d||!l){toast("Date et événement requis");return;}
   try{await influxWrite([`gaz_evt label=${lpStr(l)} ${Math.round(d/1000)}`]);await loadGzDb();$("gz-evl").value="";toast("Événement ajouté");renderGaz();}catch(x){h.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}};
  $("gz-addalt").onclick=()=>{const A=gzAlts();A.push({n:"Autre offre",p:null,a:null});GZ.alts=A;gzSave();renderGaz();};
