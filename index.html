@@ -554,7 +554,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026n";
+const APPV="09-12-2026o";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1051,7 +1051,7 @@ async function updateHcv(){const c=cfg(),info=$("hcv-info"),step=hcvStep,n=1440/
  info.innerHTML=`Selon le compteur : <b>${det||"aucune plage"}</b><br>Réglage ${tempo?"Tempo":isSummer(now)?"été":"hiver"} : <b>${(tempo?c.hcTempo:hcFor(now,c))||"—"}</b><br>`+(diff.length?`<span class="rd">⚠ ${diff.length} tranche(s) en désaccord : ${diff.slice(0,6).join(", ")}${diff.length>6?"…":""}</span>`:`<span class="gn">✓ Les réglages correspondent au compteur</span>`);
  mk("c-hcv",{type:"bar",data:{labels:lab,datasets:[{label:"Index HC",data:hc,backgroundColor:KM.hc.c,stack:"s"},{label:"Index HP",data:hp,backgroundColor:KM.hp.c,stack:"s"}]},options:{interaction:{mode:"index",intersect:false},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:{stacked:true,ticks:{maxTicksLimit:4}}},plugins:{tooltip:{callbacks:{label:i=>" "+i.dataset.label+" : "+kwh(i.parsed.y,2)}}}}});}
 async function rawRead(){const pre=$("raw-pre"),s=ix();pre.hidden=false;const L=["— Auto-diagnostic —","Version page : "+APPV,"Graphiques (Chart.js) : "+(window.Chart?"OK v"+Chart.version:"NON CHARGÉ"),"Graphiques dessinés : "+(Object.keys(charts).join(", ")||"aucun"),
-  "Données horaires en mémoire : "+RAW.h.length+" tranches"+(RAW.h.length?" (dernière "+fmtDT(RAW.h[RAW.h.length-1].t)+")":""),"Données journalières : "+RAW.d.length+" jours","Gaz (InfluxDB gaz_mois) : "+gzSrcTxt().replace(/<[^>]+>/g,""),"Champs connus : "+(fieldSet?[...fieldSet].length:"?"),
+  "Données horaires en mémoire : "+RAW.h.length+" tranches"+(RAW.h.length?" (dernière "+fmtDT(RAW.h[RAW.h.length-1].t)+")":""),"Données journalières : "+RAW.d.length+" jours","Gaz (InfluxDB gaz_mois) : "+gzSrcTxt().replace(/<[^>]+>/g,"").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"),"Champs connus : "+(fieldSet?[...fieldSet].length:"?"),
   "Dernière erreur requête : "+(lastQErr?new Date(lastQErr.at).toLocaleTimeString("fr-FR")+" "+lastQErr.err+"\n   ↳ "+lastQErr.sql:"aucune"),"Navigateur : "+navigator.userAgent,"",
   "URL : "+s.url,"Base : "+s.db,"Measurement : "+s.meas,""];pre.textContent=L.join("\n")+"Lecture…";
  const [dbs,ms,fk]=await Promise.all([rawQ("SHOW DATABASES"),rawQ("SHOW MEASUREMENTS"),rawQ(`SHOW FIELD KEYS FROM "${s.meas}"`)]);
