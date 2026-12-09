@@ -340,6 +340,9 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <input type="file" id="gz-csv" accept=".csv,text/csv,text/plain" hidden>
     <button class="btn pri" id="gz-csvbtn" style="width:100%;margin-top:8px">Importer un fichier GRDF (CSV)</button>
     <div class="hint" id="gz-csvhint" style="margin-top:6px"></div>
+    <div class="lbl" style="margin:14px 0 4px">Météo (températures superposées à la consommation)</div>
+    <div class="f2"><div class="fg"><label>Commune</label><input id="gz-mvil" placeholder="ex : nom de votre commune" autocapitalize="words"></div><div class="fg"><label>&nbsp;</label><button class="btn" id="gz-mbtn" style="width:100%">Rechercher</button></div></div>
+    <div id="gz-mres" class="hint"></div>
     <div class="lbl" style="margin:14px 0 4px">Événements affichés sur les graphiques</div>
     <div id="gz-evts" class="hint"></div>
     <div class="f2" style="margin-top:6px">
@@ -554,7 +557,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026p";
+const APPV="09-12-2026q";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1221,6 +1224,28 @@ const evtPlug={id:"evt",afterDatasetsDraw(ch){const o=ch.options.plugins.evt;if(
   ctx.font="600 10.5px -apple-system,BlinkMacSystemFont,sans-serif";const tw=ctx.measureText(ev.l).width,tx=Math.min(Math.max(px-tw/2,a.left),a.right-tw-6);
   ctx.fillStyle=LIGHT.matches?"rgba(255,255,255,.92)":"rgba(21,24,29,.92)";ctx.fillRect(tx-3,a.top+2,tw+6,16);ctx.fillStyle="#ef4444";ctx.textBaseline="middle";ctx.fillText(ev.l,tx,a.top+10);});ctx.restore();}};
 function gzEvtList(keys){return GZE.map(e=>{const d=new Date(e.t),k=d.getFullYear()*12+d.getMonth(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return{i:keys.indexOf(k),f:(d.getDate()-.5)/dim,l:"▼ "+e.l};});}
+/* ----- Météo : températures historiques (Open-Meteo, gratuit, sans clé) ----- */
+let MET=null;try{MET=JSON.parse(localStorage.getItem("teleinfo_meteo")||"null");}catch(e){}
+const ymKey=k=>Math.floor(k/12)+"-"+p2(k%12+1);
+async function loadMeteo(force){const M=GZ.meteo;if(!M||!GZI.length)return MET;const d0=new Date(GZI[0].t),start=d0.getFullYear()+"-"+p2(d0.getMonth()+1)+"-01",e=new Date(Date.now()-6*864e5),end=e.getFullYear()+"-"+p2(e.getMonth()+1)+"-"+p2(e.getDate());
+ if(!force&&MET&&MET.lat===M.lat&&MET.lon===M.lon&&MET.start===start&&Date.now()-MET.at<864e5)return MET;
+ const r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${M.lat}&longitude=${M.lon}&start_date=${start}&end_date=${end}&daily=temperature_2m_min,temperature_2m_mean&timezone=Europe%2FParis`);
+ const j=await r.json();if(!r.ok||!j.daily)throw new Error("météo indisponible"+(j.reason?" : "+j.reason:""));
+ const mo={};j.daily.time.forEach((d,i)=>{const tn=j.daily.temperature_2m_min[i],tm=j.daily.temperature_2m_mean[i];if(tn==null||tm==null)return;const k=d.slice(0,7),o=mo[k]||(mo[k]={sn:0,sm:0,dju:0,n:0});o.sn+=tn;o.sm+=tm;o.dju+=Math.max(0,18-tm);o.n++;});
+ const months={};Object.entries(mo).forEach(([k,o])=>{const [y,m]=k.split("-").map(Number),dim=new Date(y,m,0).getDate();months[k]={tmin:o.sn/o.n,tmean:o.sm/o.n,dju:o.dju*dim/o.n,n:o.n,full:o.n>=dim-1};});
+ MET={lat:M.lat,lon:M.lon,start,at:Date.now(),months};try{localStorage.setItem("teleinfo_meteo",JSON.stringify(MET));}catch(x){}return MET;}
+const metOk=()=>MET&&GZ.meteo&&MET.lat===GZ.meteo.lat&&MET.lon===GZ.meteo.lon;
+function meteoStatsHtml(byKey,keys,base){if(!metOk())return "";const W=MET.months;
+ // saisons de chauffe oct. → avr.
+ const seasons={};keys.forEach(k=>{const m=k%12,y=Math.floor(k/12),w=W[ymKey(k)];if(!w||!w.full||(m>3&&m<9))return;const sy=m>=9?y:y-1,o=seasons[sy]||(seasons[sy]={k:0,hk:0,dju:0,tn:0,n:0});
+  const days=new Date(y,m+1,0).getDate(),kk=byKey[k].kwh;o.k+=kk;o.hk+=Math.max(0,kk-base*days);o.dju+=w.dju;o.tn+=w.tmin;o.n++;});
+ const rows=Object.entries(seasons).sort((a,b)=>a[0]-b[0]);if(!rows.length)return "";
+ const mild=rows.filter(([,o])=>o.n>=6).reduce((m,x)=>!m||x[1].tn/x[1].n>m[1].tn/m[1].n?x:m,null);
+ let ev="";const E=GZE[0];if(E){const d=new Date(E.t),k0=d.getFullYear()*12+d.getMonth()+(d.getDate()>15?1:0),sum=(a,b)=>{let k=0,dj=0,n=0;for(let x=a;x<=b;x++){const w=W[ymKey(x)];if(byKey[x]&&w&&w.full){k+=Math.max(0,byKey[x].kwh-base*new Date(Math.floor(x/12),x%12+1,0).getDate());dj+=w.dju;n++;}}return{k,dj,n};};
+  const A=sum(k0,k0+11),B=sum(k0-12,k0-1);if(A.n===12&&B.n===12&&A.dj&&B.dj){const ra=A.k/A.dj,rb=B.k/B.dj,ch=ra/rb-1;ev=`<li><span>${aiEsc(E.l)}, <b>à météo égale</b></span><span><b class="${ch<0?"gn":"rd"}">${ch<0?"−":"+"}${Math.round(Math.abs(ch)*100)} %</b><br><span class="xs mu">${nf(ra,2)} kWh de chauffage par degré-jour après, contre ${nf(rb,2)} avant</span></span></li>`;}}
+ return `<div class="lbl" style="margin:14px 0 6px">Hivers et chauffage (${aiEsc(GZ.meteo.n)})</div>`+(ev?`<ul class="list">${ev}</ul>`:"")+
+  `<div class="tbl"><table style="font-size:.76rem"><thead><tr><th>Hiver</th><th>T° min</th><th>DJ</th><th>Chauff.</th><th>kWh/DJ</th></tr></thead><tbody>${rows.map(([y,o])=>`<tr><td>${y}-${String(+y+1).slice(2)}${o.n<7?` <span class="mu">(${o.n} m.)</span>`:""}</td><td>${nf(o.tn/o.n,1)} °C</td><td>${nf(o.dju,0)}</td><td>${nf(o.hk,0)}</td><td><b>${nf(o.hk/o.dju,2)}</b></td></tr>`).join("")}</tbody></table></div>
+  <div class="hint" style="margin-top:6px">${mild?`Hiver le plus doux : <b>${mild[0]}-${String(+mild[0]+1).slice(2)}</b>. `:""}Hiver = octobre → avril ; « Chauff. » = kWh de chauffage. Les <b>degrés-jours</b> (DJ, base 18 °C) mesurent le froid de la période : plus il y en a, plus il faut chauffer. Le ratio <b>kWh par degré-jour</b> permet de comparer les hivers à météo égale ; plus il est bas, plus le chauffage est efficace. Le chauffage est estimé en retirant le talon d'été (${kwh(base,1)}/jour pour l'eau chaude et la cuisson). Températures : Open-Meteo.</div>`;}
 function renderGzStats(){const card=$("gz-statcard");if(!GZI.length){card.hidden=true;return;}card.hidden=false;
  const byKey={};GZI.forEach(m=>{const d=new Date(m.t);byKey[d.getFullYear()*12+d.getMonth()]=m;});const keys=Object.keys(byKey).map(Number).sort((a,b)=>a-b),last=keys[keys.length-1];
  const sumK=(a,b)=>{let k=0,n=0;for(let x=a;x<=b;x++)if(byKey[x]){k+=byKey[x].kwh;n++;}return{k,n};};
@@ -1234,7 +1259,7 @@ function renderGzStats(){const card=$("gz-statcard");if(!GZI.length){card.hidden
  $("gz-stats").innerHTML=`<ul class="list"><li><span>12 derniers mois (jusqu'à ${lastLab})</span><span><b>${nf(y12.k,0)} kWh</b>${p12.n===12?` <span class="dl ${y12.k>p12.k?"up":"down"}">${y12.k>p12.k?"▲":"▼"} ${Math.round(Math.abs(y12.k/p12.k-1)*100)} %</span>`:""}<br><span class="xs mu">≈ ${eur(e12+(GZ.abo||0),0)} abonnement compris (prix repère de chaque mois)</span></span></li>
   ${evTxt}<li><span>Mois le plus gourmand</span><span>${MO[maxK%12]} ${Math.floor(maxK/12)} · ${nf(byKey[maxK].kwh,0)} kWh</span></li>
   ${sdays?`<li><span>Talon d'été (eau chaude, cuisson)</span><span>${kwh(sk/sdays,1)} par jour<br><span class="xs mu">juillet-août · ≈ ${nf(sk/sdays*365,0)} kWh/an hors chauffage</span></span></li>`:""}</ul>
-  <div class="hint" style="margin-top:6px">Les écarts d'une année à l'autre dépendent aussi de la météo : un hiver doux fait baisser la consommation, avec ou sans nouvelle chaudière.</div>`;
+  <div class="hint" style="margin-top:6px">Les écarts d'une année à l'autre dépendent aussi de la météo : un hiver doux fait baisser la consommation, avec ou sans nouvelle chaudière.${metOk()?"":" Indiquez votre commune (Historique GRDF → Météo) pour comparer à météo égale."}</div>`+meteoStatsHtml(byKey,keys,sdays?sk/sdays:0);
  const years=[...new Set(keys.map(k=>Math.floor(k/12)))],pal=["#64748b","#a78bfa","#22d3ee","#22c55e","#f59e0b","#ef4444"];
  mk("c-gyear",{type:"line",data:{labels:MO,datasets:years.map((y,i)=>({label:String(y),data:MO.map((_,m)=>byKey[y*12+m]?byKey[y*12+m].kwh:null),borderColor:pal[(pal.length-years.length+i)%pal.length],backgroundColor:pal[(pal.length-years.length+i)%pal.length],borderWidth:i===years.length-1?2.6:1.6,pointRadius:2.5,tension:.3,spanGaps:false}))},
   options:{interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{beginAtZero:true,ticks:{maxTicksLimit:5,callback:v=>nf(v,0)}}},plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:12,boxHeight:3,font:{size:11}}},tooltip:{callbacks:{label:i=>` ${i.dataset.label} : ${nf(i.parsed.y,0)} kWh`}}}}});
@@ -1309,7 +1334,7 @@ function gzHome(){const el=$("gz-home");if(!el)return;const G=gzCalc();$("gz-min
  const ago=Math.round((Date.now()-G.r[G.r.length-1].t)/864e5);
  el.innerHTML=`<b style="color:var(--tx)">${kwh(L.k/L.d,1)}/jour</b> · ${eur((L.e+L.ab)/L.d)}/jour sur la dernière période`+(Y&&GZ.prix?`<br>≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus${Y.full?"":" (estimation)"}`:"")+`<br>Dernier relevé ${ago<1?"aujourd'hui":ago<2?"hier":"il y a "+ago+" j"}${ago>=30?" — pensez à relever le compteur":""}`;}
 let gzDbAt=0;
-function renderGaz(){$("gz-src").innerHTML=gzSrcTxt();if(Date.now()-gzDbAt>6e4){gzDbAt=Date.now();loadGzDb().then(()=>{if(view==="gaz")renderGaz();gzHome();}).catch(()=>{});}
+function renderGaz(){$("gz-src").innerHTML=gzSrcTxt();if(GZ.meteo&&!$("gz-mres").textContent)$("gz-mres").innerHTML=`Commune : <b>${aiEsc(GZ.meteo.n)}</b>${metOk()?" · températures chargées":""}`;if(Date.now()-gzDbAt>6e4){gzDbAt=Date.now();loadGzDb().then(async()=>{if(view==="gaz")renderGaz();gzHome();if(GZ.meteo){const before=MET&&MET.at;try{await loadMeteo();if(MET&&MET.at!==before&&view==="gaz")renderGaz();}catch(e){$("gz-mres").innerHTML=`<span class="rd">⚠ ${aiEsc(e.message)}</span>`;}}}).catch(()=>{});}
  $("gz-offre").value=GZ.offre||"";$("gz-promo").value=GZ.promo||"";$("gz-an").value=GZ.an?String(GZ.an):"";$("gz-ra").value=GZ.ref&&GZ.ref.a||"";$("gz-rb").value=GZ.ref&&GZ.ref.b||"";$("gz-rk").value=GZ.ref&&GZ.ref.kwh?String(GZ.ref.kwh):"";
  {const Y0=gzYear(gzCalc());$("gz-anhint").innerHTML=Y0?`Consommation annuelle retenue : <b>${nf(Y0.k,0)} kWh</b> (${Y0.how}).`:"";}
  renderGzCmp();try{renderGzHist();}catch(e){window.showErr&&window.showErr("Historique gaz : "+e.message);}$("gz-prix").value=GZ.prix?String(GZ.prix).replace(".",","):"";$("gz-abo").value=GZ.abo?String(GZ.abo).replace(".",","):"";$("gz-coef").value=GZ.coef?String(GZ.coef).replace(".",","):"";
@@ -1325,6 +1350,11 @@ function renderGaz(){$("gz-src").innerHTML=gzSrcTxt();if(Date.now()-gzDbAt>6e4){
   const ms=G.months.slice(GZI.length?-36:-13),o=barOpts(gUnit);o.scales.y.grace="12%";o.plugins.tot={on:true,max:13};o.plugins.evt={list:gzEvtList(ms.map(m=>m.key))};
   $("gz-charthint").textContent=GZI.length?"Relevés mensuels GRDF"+(G.r.length>1?" puis vos relevés":"")+". En €, coût estimé au prix repère de chaque mois, abonnement inclus (gris).":"Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).";
   const sets=gUnit==="e"?[{label:"Gaz",data:ms.map(m=>m.e),backgroundColor:"#f97316",borderRadius:2,stack:"a",maxBarThickness:26},{label:"Abonnement",data:ms.map(m=>m.ab),backgroundColor:"#94a3b8",borderRadius:2,stack:"a",maxBarThickness:26}]:[{label:"Gaz",data:ms.map(m=>m.k),backgroundColor:"#f97316",borderRadius:2,stack:"a",maxBarThickness:26}];
+  if(metOk()&&gUnit==="k"){const tn=ms.map(m=>{const w=MET.months[ymKey(m.key)];return w?Math.round(w.tmin*10)/10:null;});if(tn.some(v=>v!=null)){
+   sets.push({type:"line",label:"T° min moyenne",data:tn,yAxisID:"y1",stack:"t",borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2,pointRadius:2,tension:.35,spanGaps:true,order:-1});
+   o.scales.y1={position:"right",grid:{display:false},suggestedMin:-4,suggestedMax:18,ticks:{maxTicksLimit:5,callback:v=>nf(v,0)+"°",color:"#3b82f6"}};
+   o.plugins.tooltip.callbacks.label=i=>i.dataset.yAxisID==="y1"?` T° min moyenne : ${nf(i.parsed.y,1)} °C`:` ${i.dataset.label} : ${fmtV(i.parsed.y,"k")}`;o.plugins.tooltip.filter=i=>i.parsed.y!=null;
+   o.plugins.legend={display:true,position:"bottom",labels:{boxWidth:12,boxHeight:3,font:{size:10}}};}}
   mk("c-gaz",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:sets},options:o,plugins:[totPlug,evtPlug]});}
  try{renderGzStats();}catch(e){window.showErr&&window.showErr("Statistiques gaz : "+e.message);}
  const rr=[...G.r].reverse();$("gz-list").innerHTML=rr.length?`<table><thead><tr><th>Date</th><th>Index m³</th><th>kWh/j</th><th></th></tr></thead><tbody>`+rr.map(x=>{const v=G.iv.find(i=>i.b===x.t);return `<tr><td>${new Date(x.t).toLocaleDateString("fr-FR")}</td><td>${nf(x.idx,x.idx%1?3:0)}</td><td>${v?nf(v.k/v.d,1):"–"}</td><td><button class="gz-del" data-t="${x.t}" aria-label="Supprimer" style="color:var(--rd);padding:2px 6px">✕</button></td></tr>`;}).join("")+`</tbody></table>`:"";}
@@ -1347,6 +1377,12 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");
   try{const lines=parseGrdf(await f.text());if(!lines.length)throw new Error("aucune ligne reconnue (format GRDF « Relevés mensuels » attendu)");h.textContent=`Envoi de ${lines.length} mois dans InfluxDB…`;
    await influxWrite(lines);await loadGzDb();gzDbAt=Date.now();h.innerHTML=`<span class="gn">✓ ${lines.length} mois importés.</span>`;renderGaz();gzHome();}
   catch(x){h.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}e.target.value="";});
+ $("gz-mbtn").onclick=async()=>{const n=$("gz-mvil").value.trim(),R=$("gz-mres");if(!n){R.textContent="Indiquez une commune.";return;}R.textContent="Recherche…";
+  try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n)}&count=8&language=fr&countryCode=FR`),j=await r.json();const L=(j.results||[]);if(!L.length){R.textContent="Aucune commune trouvée.";return;}
+   R.innerHTML=L.map((c,i)=>`<button class="chip gz-mpick" data-i="${i}" style="margin:4px 4px 0 0">${aiEsc(c.name)} · ${aiEsc(c.admin2||c.admin1||"")}${c.postcodes&&c.postcodes[0]?" ("+c.postcodes[0]+")":""}</button>`).join("");R._list=L;}
+  catch(x){R.innerHTML=`<span class="rd">⚠ Recherche impossible (${aiEsc(x.message)})</span>`;}};
+ $("gz-mres").addEventListener("click",async e=>{const b=e.target.closest(".gz-mpick");if(!b)return;const R=$("gz-mres"),c=R._list[+b.dataset.i];GZ.meteo={n:c.name+(c.admin2?" ("+c.admin2+")":""),lat:Math.round(c.latitude*1000)/1000,lon:Math.round(c.longitude*1000)/1000};gzSave();
+  R.textContent="Téléchargement des températures…";try{await loadMeteo(true);R.innerHTML=`<span class="gn">✓ Températures de ${aiEsc(GZ.meteo.n)} chargées.</span>`;renderGaz();}catch(x){R.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}});
  $("gz-evts").addEventListener("click",async e=>{const b=e.target.closest(".gz-evdel");if(!b)return;const ev=GZE.find(x=>x.t===+b.dataset.t);if(!ev||!confirm(`Supprimer l'événement « ${ev.l} » du ${new Date(ev.t).toLocaleDateString("fr-FR")} ?`))return;
   try{await influxDelete("gaz_evt",ev.t);await loadGzDb();toast("Événement supprimé");renderGaz();gzHome();}catch(x){$("gz-csvhint").innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}});
  $("gz-evadd").onclick=async()=>{const d=gzDate($("gz-evd").value),l=$("gz-evl").value.trim(),h=$("gz-csvhint");if(!d||!l){toast("Date et événement requis");return;}
@@ -1354,7 +1390,7 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");
  $("gz-addalt").onclick=()=>{const A=gzAlts();A.push({n:"Autre offre",p:null,a:null});GZ.alts=A;gzSave();renderGaz();};
  $("gz-exp").onclick=()=>copyText(JSON.stringify(GZ));
  $("gz-imp").onclick=()=>{const t=prompt("Collez ici les données copiées depuis l'autre appareil :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;const rel=(Array.isArray(o.rel)?o.rel:[]).filter(x=>x&&isFinite(x.t)&&isFinite(x.idx)),m=new Map(GZ.rel.map(x=>[x.t,x]));rel.forEach(x=>m.set(+x.t,{t:+x.t,idx:+x.idx}));
-  GZ={...GZ,offre:o.offre??GZ.offre,prix:+o.prix||GZ.prix,abo:+o.abo||GZ.abo,coef:+o.coef||GZ.coef,an:+o.an||GZ.an,ref:o.ref||GZ.ref,promo:o.promo||GZ.promo,alts:Array.isArray(o.alts)?o.alts:GZ.alts,rel:[...m.values()]};gzSave();renderGaz();toast("Données gaz importées");}catch(e){toast("Données non reconnues");}};}
+  GZ={...GZ,offre:o.offre??GZ.offre,prix:+o.prix||GZ.prix,abo:+o.abo||GZ.abo,coef:+o.coef||GZ.coef,an:+o.an||GZ.an,ref:o.ref||GZ.ref,promo:o.promo||GZ.promo,meteo:o.meteo||GZ.meteo,alts:Array.isArray(o.alts)?o.alts:GZ.alts,rel:[...m.values()]};gzSave();renderGaz();toast("Données gaz importées");}catch(e){toast("Données non reconnues");}};}
 
 /* ================= Tesla ================= */
 let TZ={day:"",km:null,cons:null};try{Object.assign(TZ,JSON.parse(localStorage.getItem("teleinfo_tesla")||"{}"));}catch(e){}
