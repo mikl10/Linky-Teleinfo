@@ -352,7 +352,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint">Les relevés sont enregistrés sur cet appareil uniquement (l'icône de l'écran d'accueil et Safari ne partagent pas leurs données) : utilisez ces boutons pour les transférer.</div>
   </div>
   <div class="card">
-    <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
+    <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist" style="white-space:nowrap"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
     <div class="xs mu" style="margin:2px 0 8px">kWh TTC, logement chauffé au gaz</div>
     <div class="cc tall"><canvas id="c-ghist"></canvas></div>
     <div id="gz-histsum" style="margin-top:10px"></div>
@@ -1181,7 +1181,7 @@ function renderGzHist(){const labs=[],keys=[];for(let y=gHistFrom;y<=2026;y++)fo
  if(hasTrv)sets.push({type:"line",label:"Tarif réglementé",data:trv,borderColor:"#f59e0b",borderDash:[3,3],borderWidth:2,tension:0,pointRadius:3,pointBackgroundColor:"#f59e0b",spanGaps:true,fill:false});
  if(GZ.prix)sets.push(flat(GZ.prix,"Mon prix actuel","#3b82f6"));if(fixed)sets.push(flat(fixed.p,fixed.n,"#22c55e"));
  mk("c-ghist",{type:"line",data:{labels:labs,datasets:sets},options:{interaction:{mode:"index",intersect:false},
-  scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:gHistFrom<2023?4:6,callback:function(v){const l=this.getLabelForValue(v);return gHistFrom<2023?"20"+l.slice(-2):l;}}},y:{beginAtZero:false,suggestedMin:.04,ticks:{maxTicksLimit:6,callback:v=>nf(v*100,0)+" c"}}},
+  scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,autoSkip:gHistFrom>=2023,maxTicksLimit:gHistFrom<2023?undefined:6,callback:function(v){const l=this.getLabelForValue(v);return gHistFrom<2023?(l.startsWith("janv.")?"20"+l.slice(-2):""):l;}}},y:{beginAtZero:false,suggestedMin:.04,ticks:{maxTicksLimit:6,callback:v=>nf(v*100,0)+" c"}}},
   plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:12,boxHeight:2,font:{size:10}}},bands:{list:gHistFrom<=2022?[{from:"oct. 21",to:"déc. 22",label:"bouclier",color:LIGHT.matches?"rgba(59,130,246,.07)":"rgba(59,130,246,.10)"}]:[]},
    tooltip:{filter:i=>i.parsed.y!=null&&i.datasetIndex<2||i.dataIndex===i.chart.data.labels.length-1,callbacks:{label:i=>` ${i.dataset.label} : ${nf(i.parsed.y,4)} €/kWh`}}}},plugins:[bandPlug]});
  $("gz-histsum").innerHTML=`<div class="tz-stats" style="text-align:center"><div><b class="gn">${nf(mn[1]*100,1)} c</b><span class="xs mu">plus bas · ${nm(mn[0])}</span></div><div><b class="rd">${nf(mx[1]*100,1)} c</b><span class="xs mu">plus haut · ${nm(mx[0])}</span></div><div><b>${y12?(last[1]>=y12?"+":"−")+Math.round(Math.abs(last[1]/y12-1)*100)+" %":"—"}</b><span class="xs mu">sur 12 mois</span></div></div>`;}
