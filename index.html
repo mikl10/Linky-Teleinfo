@@ -181,6 +181,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 <!-- ========== ACCUEIL ========== -->
 <section class="view" id="v-home">
   <div id="promo-alert"></div>
+
   <div class="card" id="ov-month"><div class="lbl" id="ov-mlbl">Ce mois · toutes énergies</div><div class="big ye" id="ov-mtot" style="font-size:2rem">--</div><div class="xs mu" id="ov-mdet"></div></div>
 
   <div class="card">
@@ -192,12 +193,11 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="lfoot"><span id="l-pct">-- % de la puissance souscrite</span><span id="l-rate"></span></div>
   </div>
 
-  <div class="card" id="c-tempo" hidden>
-    <div class="ch"><div class="lbl">Couleur Tempo</div><div class="xs mu">jour Tempo : 6h → 6h</div></div>
-    <div class="tempo">
-      <div class="tday tu" id="tp-today"><div class="xs">Aujourd'hui</div><div class="c">--</div><div class="xs" id="tp-today-p"></div></div>
-      <div class="tday tu" id="tp-tom"><div class="xs">Demain</div><div class="c">--</div><div class="xs" id="tp-tom-p"></div></div>
-    </div>
+  <div class="card">
+    <div class="ch"><div class="lbl">Aujourd'hui, heure par heure</div><div class="lg" id="lg-today"></div></div>
+    <div class="seg mini" id="seg-tunit" style="margin:0 0 8px"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div>
+    <div class="cc"><canvas id="c-today"></canvas></div>
+    <div class="hint" style="margin-top:8px">Touchez une barre pour le détail. Pointillés = même heure hier.</div>
   </div>
 
   <div class="tiles">
@@ -207,11 +207,12 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="card tile" id="ov-tesla" style="cursor:pointer"><div class="lbl">🚗 Tesla · ce soir</div><div id="tz-home"><div class="val">--</div></div></div>
   </div>
 
-  <div class="card">
-    <div class="ch"><div class="lbl">Aujourd'hui, heure par heure</div><div class="lg" id="lg-today"></div></div>
-    <div class="seg mini" id="seg-tunit" style="margin:0 0 8px"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div>
-    <div class="cc"><canvas id="c-today"></canvas></div>
-    <div class="hint" style="margin-top:8px">Touchez une barre pour le détail. Pointillés = même heure hier.</div>
+  <div class="card" id="c-tempo" hidden>
+    <div class="ch"><div class="lbl">Couleur Tempo</div><div class="xs mu">jour Tempo : 6h → 6h</div></div>
+    <div class="tempo">
+      <div class="tday tu" id="tp-today"><div class="xs">Aujourd'hui</div><div class="c">--</div><div class="xs" id="tp-today-p"></div></div>
+      <div class="tday tu" id="tp-tom"><div class="xs">Demain</div><div class="c">--</div><div class="xs" id="tp-tom-p"></div></div>
+    </div>
   </div>
 
 </section>
@@ -219,10 +220,26 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 <!-- ========== HISTORIQUE ========== -->
 <section class="view" id="v-hist" hidden>
   <div class="seg" id="seg-range"></div>
-  <div class="tiles">
-    <div class="card tile"><div class="lbl" id="h-mlbl">Ce mois</div><div class="val"><span id="h-mk">--</span> <small>kWh</small></div><div class="eur" id="h-me">--</div><div class="cmp" id="h-mcmp"></div></div>
-    <div class="card tile"><div class="lbl">Fin de mois estimée</div><div class="val ye" id="h-proj">--</div><div class="cmp" id="h-projd"></div><div class="gauge" id="h-budg" hidden style="margin:6px 0 0"><i></i></div></div>
+
+  <div class="card">
+    <div class="ch"><div class="lbl" id="hc-title">Consommation</div><div class="seg mini" id="seg-unit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
+    <div class="cc tall"><canvas id="c-hist"></canvas></div>
   </div>
+
+  <div class="card" id="card-dcost">
+    <div class="ch"><div class="lbl" id="dc-title">Coût par jour</div><div class="xs mu" id="dc-avg"></div></div>
+    <div class="lg" id="lg-dcost" style="margin-bottom:6px"></div>
+    <div class="cc"><canvas id="c-dcost"></canvas></div>
+    <div class="tbl" id="dc-tbl"></div>
+    <div class="hint" id="dc-hint" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="card-power">
+    <div class="ch"><div class="lbl">Puissance appelée</div><div class="xs mu" id="pw-max"></div></div>
+    <div class="cc"><canvas id="c-power"></canvas></div>
+    <div class="hint" style="margin-top:8px">Ligne rouge pointillée = puissance souscrite. Les pics proches de cette ligne risquent de faire disjoncter.</div>
+  </div>
+
   <div class="card">
     <div class="kpis">
       <div class="kpi"><div class="lbl">Consommation</div><div class="v" id="hs-k">--</div></div>
@@ -232,26 +249,17 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     </div>
     <div id="hs-split"></div>
   </div>
-  <div class="card">
-    <div class="ch"><div class="lbl" id="hc-title">Consommation</div><div class="seg mini" id="seg-unit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
-    <div class="cc tall"><canvas id="c-hist"></canvas></div>
+
+  <div class="tiles">
+    <div class="card tile"><div class="lbl" id="h-mlbl">Ce mois</div><div class="val"><span id="h-mk">--</span> <small>kWh</small></div><div class="eur" id="h-me">--</div><div class="cmp" id="h-mcmp"></div></div>
+    <div class="card tile"><div class="lbl">Fin de mois estimée</div><div class="val ye" id="h-proj">--</div><div class="cmp" id="h-projd"></div><div class="gauge" id="h-budg" hidden style="margin:6px 0 0"><i></i></div></div>
   </div>
-  <div class="card" id="card-dcost">
-    <div class="ch"><div class="lbl" id="dc-title">Coût par jour</div><div class="xs mu" id="dc-avg"></div></div>
-    <div class="lg" id="lg-dcost" style="margin-bottom:6px"></div>
-    <div class="cc"><canvas id="c-dcost"></canvas></div>
-    <div class="tbl" id="dc-tbl"></div>
-    <div class="hint" id="dc-hint" style="margin-top:8px"></div>
-  </div>
-  <div class="card" id="card-power">
-    <div class="ch"><div class="lbl">Puissance appelée</div><div class="xs mu" id="pw-max"></div></div>
-    <div class="cc"><canvas id="c-power"></canvas></div>
-    <div class="hint" style="margin-top:8px">Ligne rouge pointillée = puissance souscrite. Les pics proches de cette ligne risquent de faire disjoncter.</div>
-  </div>
+
   <div class="card">
     <div class="lbl" style="margin-bottom:8px">Sur un an</div>
     <ul class="list" id="h-year"><li><span>Calcul…</span><span></span></li></ul>
   </div>
+
   <div class="card">
     <div class="lbl" style="margin-bottom:4px">Mon compteur</div>
     <ul class="list">
@@ -262,6 +270,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
       <li><span>Index total</span><span id="m-index">--</span></li>
     </ul>
   </div>
+
 </section>
 
 <!-- ========== COMPRENDRE ========== -->
@@ -272,33 +281,39 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="cc"><canvas id="c-prof"></canvas></div>
     <div class="insight" id="a-prof" style="margin-top:10px"></div>
   </div>
-  <div class="card">
-    <div class="h2">Consommation de veille (talon)</div>
-    <div class="hint" style="margin-bottom:8px">Ce que la maison consomme en permanence, même quand « rien ne tourne » : box, frigo, congélateur, VMC, veilles, pompe…</div>
-    <div id="a-talon" class="insight"></div>
-  </div>
-  <div class="card">
-    <div class="h2">Où part mon argent ?</div>
-    <div class="hint">Répartition des 30 derniers jours par période tarifaire.</div>
-    <div id="a-split"></div>
-    <div class="insight" id="a-price" style="margin-top:10px"></div>
-  </div>
+
   <div class="card">
     <div class="h2">Ma semaine type</div>
     <div class="hint" style="margin-bottom:10px">Moyenne par jour sur les 8 dernières semaines.</div>
     <div class="cc" style="height:170px"><canvas id="c-week"></canvas></div>
     <div class="insight" id="a-week" style="margin-top:10px"></div>
   </div>
+
   <div class="card">
     <div class="h2">Mois par mois</div>
     <div class="hint" style="margin-bottom:10px">Coût de la consommation (hors abonnement).</div>
     <div class="cc"><canvas id="c-months"></canvas></div>
     <div class="insight" id="a-season" style="margin-top:10px"></div>
   </div>
+
+  <div class="card">
+    <div class="h2">Consommation de veille (talon)</div>
+    <div class="hint" style="margin-bottom:8px">Ce que la maison consomme en permanence, même quand « rien ne tourne » : box, frigo, congélateur, VMC, veilles, pompe…</div>
+    <div id="a-talon" class="insight"></div>
+  </div>
+
+  <div class="card">
+    <div class="h2">Où part mon argent ?</div>
+    <div class="hint">Répartition des 30 derniers jours par période tarifaire.</div>
+    <div id="a-split"></div>
+    <div class="insight" id="a-price" style="margin-top:10px"></div>
+  </div>
+
   <div class="card">
     <div class="h2">Puissance souscrite : bien dimensionnée ?</div>
     <div id="a-peak" class="insight skel">Lecture du pic de puissance…</div>
   </div>
+
 </section>
 
 <!-- ========== ÉCONOMIES ========== -->
@@ -322,23 +337,34 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <!-- ========== GAZ ========== -->
 <section class="view" id="v-gaz" hidden>
-  <div class="card">
-    <div class="h2">🔥 Ma consommation de gaz</div>
-    <div class="xs mu" id="gz-src" style="margin:-2px 0 6px"></div>
-    <div id="gz-sum"></div>
-  </div>
   <div class="card" id="gz-chartcard">
     <div class="ch"><div class="lbl">Par mois</div><div class="seg mini" id="seg-gunit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
     <div class="cc tall"><canvas id="c-gaz"></canvas></div>
     <div class="hint" style="margin-top:8px" id="gz-charthint">Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).</div>
   </div>
+
+  <div class="card">
+    <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist" style="white-space:nowrap"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
+    <div class="xs mu" style="margin:2px 0 8px">kWh TTC, logement chauffé au gaz</div>
+    <div class="cc tall"><canvas id="c-ghist"></canvas></div>
+    <div id="gz-histsum" style="margin-top:10px"></div>
+    <div class="hint" style="margin-top:8px">Pointillés : tarif réglementé (relevés ponctuels, gelé par le bouclier tarifaire d'oct. 2021 à déc. 2022). Trait plein : prix repère mensuel de la CRE depuis juillet 2023. Valeurs relevées sur des comparateurs (Selectra, TotalEnergies, comparonslenergie…), à quelques dixièmes de centime près ; février et mars 2025 manquent.</div>
+  </div>
+
   <div class="card" id="gz-statcard" hidden>
     <div class="h2">📊 Mes statistiques gaz</div>
-    <div id="gz-stats"></div>
-    <div class="lbl" style="margin:14px 0 6px">Année par année (kWh par mois)</div>
+    <div class="lbl" style="margin:4px 0 6px">Année par année (kWh par mois)</div>
     <div class="cc"><canvas id="c-gyear"></canvas></div>
     <div class="tbl" id="gz-ytbl"></div>
+    <div id="gz-stats" style="margin-top:12px"></div>
   </div>
+
+  <div class="card">
+    <div class="h2">🔥 Ma consommation de gaz</div>
+    <div class="xs mu" id="gz-src" style="margin:-2px 0 6px"></div>
+    <div id="gz-sum"></div>
+  </div>
+
   <div class="card form">
     <div class="h2">Nouveau relevé</div>
     <div class="f2">
@@ -349,13 +375,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint" id="gz-addhint">Relevez les chiffres noirs du compteur (les rouges sont des fractions, facultatives). Les relevés sont enregistrés dans InfluxDB (tableau <code>gaz_releve</code>). Pour démarrer, saisissez l'index de votre dernière facture avec sa date, puis celui d'aujourd'hui.</div>
     <div class="tbl" id="gz-list"></div>
   </div>
-  <div class="card">
-    <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist" style="white-space:nowrap"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
-    <div class="xs mu" style="margin:2px 0 8px">kWh TTC, logement chauffé au gaz</div>
-    <div class="cc tall"><canvas id="c-ghist"></canvas></div>
-    <div id="gz-histsum" style="margin-top:10px"></div>
-    <div class="hint" style="margin-top:8px">Pointillés : tarif réglementé (relevés ponctuels, gelé par le bouclier tarifaire d'oct. 2021 à déc. 2022). Trait plein : prix repère mensuel de la CRE depuis juillet 2023. Valeurs relevées sur des comparateurs (Selectra, TotalEnergies, comparonslenergie…), à quelques dixièmes de centime près ; février et mars 2025 manquent.</div>
-  </div>
+
   <div class="card form" id="gz-cmpcard">
     <div class="h2">Comparer les offres</div>
     <div class="hint" style="margin-bottom:8px">Coût sur un an avec <b>votre</b> consommation, abonnement compris. Modifiez ou ajoutez les offres à comparer.</div>
@@ -365,6 +385,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <a class="btn pri" href="https://comparateur-offres.energie-info.fr/" target="_blank" rel="noopener" style="display:block;margin-top:8px;text-decoration:none">Ouvrir le comparateur officiel (energie-info.fr)</a>
     <div class="hint" style="margin-top:8px">Abonnement vide = même abonnement que votre contrat actuel (à vérifier). Les prix évoluent souvent : comparez avant de souscrire avec le comparateur officiel et gratuit du Médiateur national de l'énergie (bouton ci-dessous). Changer de fournisseur est gratuit, sans coupure ; le nouveau résilie l'ancien.</div>
   </div>
+
 </section>
 
 <!-- ========== TESLA ========== -->
@@ -603,7 +624,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="14-12-2026a";
+const APPV="14-12-2026b";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
