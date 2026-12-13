@@ -2,18 +2,15 @@
 
 Tableau de bord **mobile (iPhone)** pour comprendre sa consommation d'électricité et de gaz, ce qu'elle coûte et comment faire des économies. Les données électriques viennent de la Téléinfo (TIC) du compteur Linky, stockée dans InfluxDB 1.x.
 
-## Fichiers à copier sur le NAS
+## Accès à l'application
 
-Copiez ces 5 fichiers dans le même dossier du NAS, par exemple `web/teleinfo/` :
+L'application est publiée par **GitHub Pages** : **https://mikl10.github.io/Linky-Teleinfo/**. Chaque mise à jour de la branche `main` est en ligne en une à deux minutes. Il n'y a rien à copier sur le NAS.
 
-| Fichier | Rôle |
-|---|---|
-| `index.html` | L'application complète. Chart.js 4.4.7 (licence MIT) est intégré au fichier. |
-| `manifest.json` | Nom et icônes de l'app quand elle est ajoutée à l'écran d'accueil. |
-| `apple-touch-icon.png` | Icône de l'écran d'accueil de l'iPhone. |
-| `icon-192.png`, `icon-512.png` | Icônes référencées par `manifest.json`. |
+La page ne contient aucune donnée. C'est le navigateur qui interroge InfluxDB sur `https://192.168.10.10:8443`, en direct sur le réseau local ou via le VPN. Hors de ce réseau, la page s'ouvre mais reste vide.
 
-Après une mise à jour, la version s'affiche dans **Réglages → À propos**. La page détecte aussi d'elle-même un fichier plus récent sur le NAS et se recharge.
+Fichiers : `index.html` (l'application complète, avec Chart.js 4.4.7 intégré, licence MIT), `manifest.json` et les icônes `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`.
+
+La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 
 ## Onglets
 
@@ -41,7 +38,7 @@ En `https`, Safari n'affiche plus l'avertissement de connexion non sécurisée, 
 | Certificat | Sécurité → Certificat : certificat `192.168.10.10` signé par l'autorité « Linky maison CA », attribué aux ports 8443 et 8444 |
 | iPhone / Mac | Profil « Linky maison CA » installé, avec la **confiance totale** activée (Réglages → Général → Informations → Réglages des certificats) |
 
-Quand la page est ouverte en `https`, elle interroge automatiquement InfluxDB sur `https://<même adresse>:8443`.
+Quand la page est ouverte en `https` (GitHub Pages ou NAS), elle interroge InfluxDB sur `https://192.168.10.10:8443`.
 
 ### Renouveler le certificat du NAS (avant le 12/03/2029)
 
