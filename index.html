@@ -153,6 +153,9 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 #btn-set.on{color:var(--ye);border-color:var(--ye)}
 .gz-big{font-size:1.9rem;font-weight:700;line-height:1.1}
+.pbarw{position:relative;margin-top:30px}.pbarw .pbar{margin-top:0}
+.seuil{position:absolute;top:-24px;bottom:-5px;width:0;border-left:2px dashed var(--tx)}.seuil span{position:absolute;top:-2px;left:4px;white-space:nowrap;font-size:.68rem;font-weight:700;color:var(--tx);background:var(--card2);border:1px solid var(--bd);padding:0 6px;border-radius:5px}
+.hcchip{font-weight:700}
 </style>
 </head>
 <body>
@@ -557,7 +560,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="09-12-2026q";
+const APPV="13-12-2026a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -787,7 +790,7 @@ function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
  return{c,now,t0,m0,m1,pm0,A30,avgDay,avgK,projMonth,full,yearE,yearK,yearAbo:aboFor(c)*12,avgPrice:A30.k?A30.cost/A30.k:pe(keyPrice(periodAt(now,c),c),c)};}
 function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),Ys=agg(D.h.filter(b=>b.t>=y0&&b.t<now-864e5));
- gzHome();renderPromoAlert();renderPower("24h","5m","c-power-h","pwh-max").catch(()=>{});$("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tsplit").innerHTML=costSplit(T);$("h-ysplit").innerHTML=costSplit(Y);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
+ gzHome();renderPromoAlert();renderPower("24h","5m","c-power-h","pwh-max").catch(()=>{});$("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tsplit").innerHTML=costSplit(T)+hcChip(T);$("h-ysplit").innerHTML=costSplit(Y)+hcChip(Y);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
  $("h-yk").textContent=nf(Y.k,2);$("h-ye").textContent=eur(Y.cost);$("h-ycmp").innerHTML=delta(Y.k,S.avgK,"vs moy. 30 j");
  const Mo=agg(D.d.filter(b=>b.t>=m0)),PMs=agg(D.d.filter(b=>b.t>=pm0&&b.t<pm0+(now-m0)));
  $("h-mlbl").textContent=new Date().toLocaleDateString("fr-FR",{month:"long"});$("h-mk").textContent=nf(Mo.k,0);$("h-me").textContent=eur(Mo.cost);$("h-mcmp").innerHTML=delta(Mo.k,PMs.k,"vs mois dernier");
@@ -805,6 +808,18 @@ function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  $("lg-today").innerHTML=legendHTML(td);
  mk("c-today",{type:"bar",data:{labels:[...Array(24).keys()].map(h=>h+"h"),datasets:sets},options:barOpts(tUnit,{cb:{title:i=>i.length?i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h":""}})});}
 
+/* ----- Seuil de rentabilité HP/HC vs Base ----- */
+// part minimale de kWh en heures creuses pour que l'option HP/HC coûte moins cher que la Base (abonnements égaux)
+function hcSeuil(c){if(c.type!=="HCHP")return null;const b=pe(c.prixBase,c),hp=pe(c.prixHp,c),hc=pe(c.prixHc,c);if(hp<=hc)return null;
+ const aboDiff=(c.aboHchp||0)-(c.aboBase||0);return{s:Math.max(0,Math.min(1,(hp-b)/(hp-hc))),b,hp,hc,aboDiff};}
+// gain (€) de l'HP/HC par rapport à la Base sur un agrégat, kWh HC/HP seulement
+function hcGain(o,c){const S=hcSeuil(c);if(!S)return null;const kc=o.s.hc||0,kp=o.s.hp||0;if(kc+kp<=0)return null;return{S,share:kc/(kc+kp),gain:(kc+kp)*S.b-(kc*S.hc+kp*S.hp)};}
+function hcSplitHtml(o,days){const c=cfg(),G=hcGain(o,c);if(!G)return splitBar(o,hUnit);const tot=hUnit==="e"?o.cost:o.k,bS=tot>0?((hUnit==="e"?o.c.base:o.s.base)||0)/tot:0;
+ const base=splitBar(o,hUnit).replace('<div class="pbar">',`<div class="pbarw"><div class="seuil" style="left:${((bS+G.S.s*(1-bS))*100).toFixed(1)}%"><span>seuil ${nf(G.S.s*100,1)} %</span></div><div class="pbar">`).replace('</div><div class="plab">','</div></div><div class="plab">');
+ const ya=(G.gain/days)*365-G.S.aboDiff*12,ev=evCalc(c),evg=ev?ev.wall*(G.S.b-(ev.fHC*G.S.hc+(1-ev.fHC)*G.S.hp)):0;
+ const f=v=>`<b class="${v>=0?"gn":"rd"}">${v>=0?"−":"+"}${eur(Math.abs(v),0)}/an</b>`;
+ return base+`<div style="margin-top:10px;font-size:.86rem">HP/HC vs Base : ${f(ya)}${ev?` <span class="mu">· avec la Tesla ≈ ${(ya+evg>=0?"−":"+")+eur(Math.abs(ya+evg),0)}/an</span>`:""}</div>`;}
+const hcChip=o=>{const G=hcGain(o,cfg());return G?` · <span class="hcchip ${G.share>=G.S.s?"gn":"rd"}">HC ${Math.round(G.share*100)} % ${G.share>=G.S.s?"✓":"✗"}</span>`:"";};
 /* ================= Vue Historique ================= */
 const RANGES=[["24h","24 h"],["7j","7 jours"],["30j","30 jours"],["12m","12 mois"]];
 let hRange=localStorage.getItem("teleinfo_hrange")||"7j",hUnit="k";
@@ -820,7 +835,7 @@ async function renderHist0(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<butt
  const days=hRange==="24h"?1:hRange==="7j"?7:hRange==="30j"?Math.max(1,bins.length):Math.max(1,bins.reduce((n,b)=>n+b.n,0));
  $("hs-k").textContent=kwh(A.k,A.k<100?1:0);$("hs-e").textContent=eur(A.cost);$("hs-avg").textContent=kwh(A.k/days,1)+" · "+eur(A.cost/days);
  if(hRange!=="12m"){const P=agg(histBins(hRange,1));$("hs-prev").innerHTML=P.k?delta(A.k,P.k,""):"<span class='mu xs'>pas de données</span>";}else $("hs-prev").innerHTML="<span class='mu xs'>—</span>";
- $("hs-split").innerHTML=splitBar(A,u);
+ $("hs-split").innerHTML=hcSplitHtml(A,days);
  $("hc-title").textContent=u==="e"?"Coût (€)":"Consommation (kWh)";
  const lab=b=>hRange==="24h"?p2(new Date(b.t).getHours())+"h":hRange==="7j"?fmtD(b.t)+" "+p2(new Date(b.t).getHours())+"h":hRange==="30j"?fmtD(b.t):MO[new Date(b.t).getMonth()]+" "+String(new Date(b.t).getFullYear()).slice(2);
  const o=barOpts(u);if(hRange==="7j"){o.scales.x.ticks.callback=function(v,i){const t=bins[i]&&bins[i].t;if(!t||new Date(t).getHours()!==0)return "";const d=new Date(t);return WD[d.getDay()].replace(".","")+" "+d.getDate();};o.scales.x.ticks.autoSkip=false;o.scales.x.ticks.maxTicksLimit=undefined;}
