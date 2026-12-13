@@ -155,6 +155,15 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .pbarw{position:relative;margin-top:30px}.pbarw .pbar{margin-top:0}
 .seuil{position:absolute;top:-24px;bottom:-5px;width:0;border-left:2px dashed var(--tx)}.seuil span{position:absolute;top:-2px;left:4px;white-space:nowrap;font-size:.68rem;font-weight:700;color:var(--tx);background:var(--card2);border:1px solid var(--bd);padding:0 6px;border-radius:5px}
 .hcchip{font-weight:700}
+.setgroup{background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.setit{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-bottom:1px solid var(--bd);text-align:left;color:var(--tx)}.setit:last-child{border-bottom:0}
+.setic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:1.1rem;flex:none}
+.settt{flex:1;min-width:0}.settt b{display:block;font-size:.98rem}.settt>span{display:block;font-size:.78rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setch{color:var(--mu);font-size:1.3rem;opacity:.6}.setbadge{background:var(--or);color:#111;font-size:.66rem;font-weight:800;border-radius:10px;padding:2px 7px;white-space:nowrap}
+.setback{color:var(--bl);font-size:.95rem;margin:0 0 6px;padding:4px 0}.h1set{font-size:1.5rem;font-weight:700;margin:2px 4px 12px}
+#elec-seg{margin-bottom:12px}.go-set{cursor:pointer;text-decoration:underline}
+#ov-month .big{line-height:1.15}
+.inp-ro{background:var(--card2)!important}
 </style>
 </head>
 <body>
@@ -167,9 +176,13 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 </header>
 <div id="banner" class="banner" hidden></div>
 <main>
+<div class="seg" id="elec-seg" hidden><button data-v="hist">Historique</button><button data-v="ana">Comprendre</button><button data-v="eco">Économies</button></div>
 
 <!-- ========== ACCUEIL ========== -->
 <section class="view" id="v-home">
+  <div id="promo-alert"></div>
+  <div class="card" id="ov-month"><div class="lbl" id="ov-mlbl">Ce mois · toutes énergies</div><div class="big ye" id="ov-mtot" style="font-size:2rem">--</div><div class="xs mu" id="ov-mdet"></div></div>
+
   <div class="card">
     <div class="lrow">
       <div><div class="lbl">Puissance instantanée</div><div class="big"><span id="l-papp">--</span><small> VA</small></div></div>
@@ -187,12 +200,11 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     </div>
   </div>
 
-  <div id="promo-alert"></div>
   <div class="tiles">
     <div class="card tile"><div class="lbl">Aujourd'hui</div><div class="val"><span id="h-tk">--</span> <small>kWh</small></div><div class="eur" id="h-te">--</div><div class="csplit" id="h-tsplit"></div><div class="cmp" id="h-tcmp"></div></div>
     <div class="card tile"><div class="lbl">Hier</div><div class="val"><span id="h-yk">--</span> <small>kWh</small></div><div class="eur" id="h-ye">--</div><div class="csplit" id="h-ysplit"></div><div class="cmp" id="h-ycmp"></div></div>
-    <div class="card tile"><div class="lbl" id="h-mlbl">Ce mois</div><div class="val"><span id="h-mk">--</span> <small>kWh</small></div><div class="eur" id="h-me">--</div><div class="cmp" id="h-mcmp"></div></div>
-    <div class="card tile"><div class="lbl">Fin de mois estimée</div><div class="val ye" id="h-proj">--</div><div class="cmp" id="h-projd"></div><div class="gauge" id="h-budg" hidden style="margin:6px 0 0"><i></i></div></div>
+    <div class="card tile" id="ov-gaz" style="cursor:pointer"><div class="lbl">🔥 Gaz · 12 mois</div><div id="gz-home"><div class="val">--</div></div></div>
+    <div class="card tile" id="ov-tesla" style="cursor:pointer"><div class="lbl">🚗 Tesla · ce soir</div><div id="tz-home"><div class="val">--</div></div></div>
   </div>
 
   <div class="card">
@@ -202,38 +214,15 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint" style="margin-top:8px">Touchez une barre pour le détail. Pointillés = même heure hier.</div>
   </div>
 
-  <div class="card">
-    <div class="ch"><div class="lbl">Puissance appelée · 24 h</div><div class="xs mu" id="pwh-max"></div></div>
-    <div class="cc"><canvas id="c-power-h"></canvas></div>
-    <div class="hint" style="margin-top:8px">Ligne rouge pointillée = puissance souscrite.</div>
-  </div>
-
-  <div class="card" id="c-gaz-home" style="cursor:pointer">
-    <div class="ch"><div class="lbl">🔥 Gaz · 12 derniers mois</div><div class="xs mu">détails ›</div></div>
-    <div id="gz-home" class="hint" style="margin-top:4px"></div>
-    <div class="cc" id="gz-minicc" style="height:130px;margin-top:8px" hidden><canvas id="c-gaz-mini"></canvas></div>
-  </div>
-
-  <div class="card">
-    <div class="lbl" style="margin-bottom:8px">Sur un an</div>
-    <ul class="list" id="h-year"><li><span>Calcul…</span><span></span></li></ul>
-  </div>
-
-  <div class="card">
-    <div class="lbl" style="margin-bottom:4px">Mon compteur</div>
-    <ul class="list">
-      <li><span>Option tarifaire</span><span id="m-opt">--</span></li>
-      <li><span>Période en cours</span><span id="m-per">--</span></li>
-      <li><span>Prix du kWh maintenant</span><span id="m-price">--</span></li>
-      <li><span>Puissance souscrite</span><span id="m-isous">--</span></li>
-      <li><span>Index total</span><span id="m-index">--</span></li>
-    </ul>
-  </div>
 </section>
 
 <!-- ========== HISTORIQUE ========== -->
 <section class="view" id="v-hist" hidden>
   <div class="seg" id="seg-range"></div>
+  <div class="tiles">
+    <div class="card tile"><div class="lbl" id="h-mlbl">Ce mois</div><div class="val"><span id="h-mk">--</span> <small>kWh</small></div><div class="eur" id="h-me">--</div><div class="cmp" id="h-mcmp"></div></div>
+    <div class="card tile"><div class="lbl">Fin de mois estimée</div><div class="val ye" id="h-proj">--</div><div class="cmp" id="h-projd"></div><div class="gauge" id="h-budg" hidden style="margin:6px 0 0"><i></i></div></div>
+  </div>
   <div class="card">
     <div class="kpis">
       <div class="kpi"><div class="lbl">Consommation</div><div class="v" id="hs-k">--</div></div>
@@ -258,6 +247,20 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="ch"><div class="lbl">Puissance appelée</div><div class="xs mu" id="pw-max"></div></div>
     <div class="cc"><canvas id="c-power"></canvas></div>
     <div class="hint" style="margin-top:8px">Ligne rouge pointillée = puissance souscrite. Les pics proches de cette ligne risquent de faire disjoncter.</div>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-bottom:8px">Sur un an</div>
+    <ul class="list" id="h-year"><li><span>Calcul…</span><span></span></li></ul>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-bottom:4px">Mon compteur</div>
+    <ul class="list">
+      <li><span>Option tarifaire</span><span id="m-opt">--</span></li>
+      <li><span>Période en cours</span><span id="m-per">--</span></li>
+      <li><span>Prix du kWh maintenant</span><span id="m-price">--</span></li>
+      <li><span>Puissance souscrite</span><span id="m-isous">--</span></li>
+      <li><span>Index total</span><span id="m-index">--</span></li>
+    </ul>
   </div>
 </section>
 
@@ -337,23 +340,6 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="tbl" id="gz-ytbl"></div>
   </div>
   <div class="card form">
-    <div class="h2">Historique GRDF</div>
-    <div class="hint">Importez le fichier « Relevés mensuels » (CSV) téléchargé sur votre espace GRDF. Les mois sont enregistrés dans votre base InfluxDB (tableau <code>gaz_mois</code>) : ils sont visibles depuis tous vos appareils et ne quittent pas votre réseau. Réimporter le même fichier ne crée pas de doublon.</div>
-    <input type="file" id="gz-csv" accept=".csv,text/csv,text/plain" hidden>
-    <button class="btn pri" id="gz-csvbtn" style="width:100%;margin-top:8px">Importer un fichier GRDF (CSV)</button>
-    <div class="hint" id="gz-csvhint" style="margin-top:6px"></div>
-    <div class="lbl" style="margin:14px 0 4px">Météo (températures superposées à la consommation)</div>
-    <div class="f2"><div class="fg"><label>Commune</label><input id="gz-mvil" placeholder="ex : nom de votre commune" autocapitalize="words"></div><div class="fg"><label>&nbsp;</label><button class="btn" id="gz-mbtn" style="width:100%">Rechercher</button></div></div>
-    <div id="gz-mres" class="hint"></div>
-    <div class="lbl" style="margin:14px 0 4px">Événements affichés sur les graphiques</div>
-    <div id="gz-evts" class="hint"></div>
-    <div class="f2" style="margin-top:6px">
-      <div class="fg"><label>Date</label><input id="gz-evd" type="date"></div>
-      <div class="fg"><label>Événement</label><input id="gz-evl" placeholder="ex : Nouvelle chaudière"></div>
-    </div>
-    <button class="btn" id="gz-evadd" style="width:100%">Ajouter l'événement</button>
-  </div>
-  <div class="card form">
     <div class="h2">Nouveau relevé</div>
     <div class="f2">
       <div class="fg"><label>Date</label><input id="gz-date" type="date"></div>
@@ -362,28 +348,6 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <button class="btn pri" id="gz-add">Enregistrer le relevé</button>
     <div class="hint" id="gz-addhint">Relevez les chiffres noirs du compteur (les rouges sont des fractions, facultatives). Les relevés sont enregistrés dans InfluxDB (tableau <code>gaz_releve</code>). Pour démarrer, saisissez l'index de votre dernière facture avec sa date, puis celui d'aujourd'hui.</div>
     <div class="tbl" id="gz-list"></div>
-  </div>
-  <div class="card form">
-    <div class="h2">Mon contrat gaz</div>
-    <div class="hint">À reprendre sur votre facture ou votre espace client.</div>
-    <div class="fg"><label>Fournisseur et offre</label><input id="gz-offre" autocapitalize="words" placeholder="ex : ENGIE Gaz Passerelle"></div>
-    <div class="f2"><div class="fg"><label>Fin du prix / de l'offre</label><input id="gz-promo" type="date"></div><div class="fg"><label>Rappel</label><button class="btn" type="button" id="b-cal-gz" style="width:100%">📅 Ajouter au calendrier</button></div></div>
-    <div class="f2">
-      <div class="fg"><label>Prix du kWh TTC (€)</label><input id="gz-prix" inputmode="decimal" placeholder="ex : 0,1200"></div>
-      <div class="fg"><label>Abonnement TTC (€ / an)</label><input id="gz-abo" inputmode="decimal" placeholder="ex : 280"></div>
-      <div class="fg"><label>Coefficient de conversion (kWh / m³)</label><input id="gz-coef" inputmode="decimal" placeholder="ex : 11,2"></div>
-      <div class="fg"><label>Conso annuelle (kWh) · vide = estimée</label><input id="gz-an" inputmode="numeric"></div>
-    </div>
-    <div class="lbl" style="margin:10px 0 4px">Consommation connue (facture ou espace client)</div>
-    <div class="f2">
-      <div class="fg"><label>Du</label><input id="gz-ra" type="date"></div>
-      <div class="fg"><label>Au</label><input id="gz-rb" type="date"></div>
-      <div class="fg"><label>kWh consommés</label><input id="gz-rk" inputmode="numeric" placeholder="ex : 5981"></div>
-    </div>
-    <div class="hint" id="gz-anhint"></div>
-    <div class="hint">Le compteur mesure des m³ ; la facture les convertit en kWh avec ce coefficient (≈ 10,5 à 11,5). Offre à <b>prix fixe</b> : le prix ne bouge pas. Offre <b>indexée</b> : il change chaque mois, pensez à le mettre à jour (l'app applique le prix actuel à tout l'historique).</div>
-    <div class="btns" style="margin-top:10px"><button class="btn" id="gz-exp">Copier mes données</button><button class="btn" id="gz-imp">Coller des données</button></div>
-    <div class="hint">L'historique GRDF, les relevés et les événements sont dans InfluxDB, partagés entre tous vos appareils. Les prix, l'offre et la commune restent sur cet appareil : utilisez ces boutons pour les transférer.</div>
   </div>
   <div class="card">
     <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist" style="white-space:nowrap"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
@@ -424,31 +388,32 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   </div>
   <div class="card">
     <div class="h2">🏠 Ma recharge à la maison</div>
-    <div class="hint" style="margin-bottom:10px">Ce que la voiture va coûter et si votre abonnement tiendra la charge, calculé sur votre consommation réelle des 30 derniers jours.</div>
-    <div class="f2">
-      <div class="fg"><label>Kilomètres par an (total)</label><input id="f-evkm" inputmode="numeric"></div><div class="fg"><label>Trajets du quotidien (km/jour)</label><input id="f-evdaily" inputmode="numeric" placeholder="ex : 35"></div><div class="fg"><label>Km/an rechargés hors maison (vacances, bornes rapides)</label><input id="f-evaway" inputmode="numeric" placeholder="ex : 4000"></div>
-      <div class="fg"><label>Conso (kWh/100 km)</label><input id="f-evcons" inputmode="decimal"></div>
-      <div class="fg"><label>Courant de charge</label><select id="f-evamp"><option value="8">8 A (1,8 kW)</option><option value="10">10 A (2,3 kW)</option><option value="13">13 A (3,0 kW)</option><option value="16">16 A (3,7 kW)</option></select></div>
-      <div class="fg"><label>Rendement de charge</label><select id="f-eveff"><option value="80">80 %</option><option value="85">85 % (Green'Up)</option><option value="90">90 %</option></select></div>
-      <div class="fg"><label>Début de charge (vide = début des HC de nuit)</label><input id="f-evstart" type="time"></div>
-      <div class="fg"><label>Durée max par nuit</label><select id="f-evmaxh"><option value="auto">Toutes les HC de nuit</option><option value="3">3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select></div>
-    </div>
+    <div class="hint" style="margin-bottom:10px">Coût, autonomie récupérée par nuit et tenue de l'abonnement, calculés sur votre consommation réelle. <a class="go-set" data-sub="ev" style="color:var(--cy)">⚙︎ Régler</a></div>
     <div id="ev-out" class="skel">Calcul…</div>
-  </div>
-  <div class="card">
-    <div class="h2">📡 Connecter la voiture</div>
-    <div id="tz-conn" class="hint"></div>
   </div>
 </section>
 
 <!-- ========== RÉGLAGES ========== -->
 <section class="view" id="v-set" hidden>
-  <div class="card">
-    <div class="h2">À propos de cette page</div>
-    <ul class="list" id="about"></ul>
-    <button class="btn" id="b-upd" style="width:100%;margin-top:10px">Vérifier s'il existe une version plus récente</button>
-    <div class="hint" id="upd-hint" style="margin-top:6px"></div>
+  <div class="setsub" id="set-home">
+    <div class="h1set">Réglages</div>
+    <div class="lbl" style="margin:6px 6px 6px">Énergies</div>
+    <div class="setgroup">
+      <button class="setit" data-sub="elec"><span class="setic" style="background:#f59e0b33">⚡</span><span class="settt"><b>Électricité</b><span id="ss-elec"></span></span><span class="setbadge" id="sb-elec" hidden></span><span class="setch">›</span></button>
+      <button class="setit" data-sub="gaz"><span class="setic" style="background:#f9731633">🔥</span><span class="settt"><b>Gaz</b><span id="ss-gaz"></span></span><span class="setbadge" id="sb-gaz" hidden></span><span class="setch">›</span></button>
+      <button class="setit" data-sub="ev"><span class="setic" style="background:#3b82f633">🚗</span><span class="settt"><b>Véhicule électrique</b><span id="ss-ev"></span></span><span class="setbadge" id="sb-ev" hidden></span><span class="setch">›</span></button>
+    </div>
+    <div class="lbl" style="margin:16px 6px 6px">Application</div>
+    <div class="setgroup">
+      <button class="setit" data-sub="srv"><span class="setic" style="background:#22c55e33">🖥️</span><span class="settt"><b>Serveur et données</b><span id="ss-srv"></span></span><span class="setbadge" id="sb-srv" hidden></span><span class="setch">›</span></button>
+      <button class="setit" data-sub="ai"><span class="setic" style="background:#a78bfa33">🤖</span><span class="settt"><b>Assistant IA</b><span id="ss-ai"></span></span><span class="setch">›</span></button>
+      <button class="setit" data-sub="about"><span class="setic" style="background:#64748b33">ℹ️</span><span class="settt"><b>À propos</b><span id="ss-about"></span></span><span class="setch">›</span></button>
+    </div>
+    <div class="hint" style="text-align:center;margin-top:12px">Badge orange : élément à compléter.</div>
   </div>
+  <div class="setsub" id="set-elec" hidden>
+    <button class="setback" type="button">‹ Réglages</button>
+    <div class="h1set">⚡ Électricité</div>
   <div class="card form">
     <div class="h2">Contrat & prix</div>
     <div class="fg"><label>Option tarifaire</label><select id="f-type"><option value="AUTO">Auto (détectée depuis le compteur)</option><option value="BASE">Base</option><option value="HCHP">Heures pleines / creuses</option><option value="TEMPO">Tempo</option></select></div>
@@ -478,7 +443,6 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
       <div class="hint" id="tariffs-hint" style="margin-top:6px"></div>
     </div>
   </div>
-
   <div class="card form">
     <div class="h2">Heures creuses</div>
     <div class="hint">Détectées automatiquement chaque jour à partir de votre compteur (index HC/HP ou PTEC). Depuis la réforme Enedis, les heures creuses peuvent différer entre l'hiver (nov.→mars) et l'été (avr.→oct.), avec un créneau l'après-midi.</div>
@@ -488,13 +452,83 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint" id="hc-hint"></div>
     <button class="btn" id="b-dethc">Détecter maintenant</button>
   </div>
-
   <div class="card form">
     <div class="h2">Objectif & affichage</div>
     <div class="fg"><label>Budget mensuel électricité (€, abonnement inclus) — 0 = aucun</label><input id="f-budget" inputmode="decimal"></div>
     <div class="fg"><label>Carte Tempo sur l'accueil</label><select id="f-showtempo"><option value="auto">Auto (si contrat Tempo)</option><option value="1">Toujours</option><option value="0">Jamais</option></select></div>
   </div>
-
+  <details class="card" id="d-hcv">
+    <summary>Vérifier mes plages HC</summary>
+    <div class="seg mini" id="hcv-seg" style="margin-bottom:8px"></div>
+    <div class="hint" id="hcv-info">Calcul…</div>
+    <div class="cc" style="margin-top:8px"><canvas id="c-hcv"></canvas></div>
+  </details>
+  </div>
+  <div class="setsub" id="set-gaz" hidden>
+    <button class="setback" type="button">‹ Réglages</button>
+    <div class="h1set">🔥 Gaz</div>
+  <div class="card form">
+    <div class="h2">Mon contrat gaz</div>
+    <div class="hint">À reprendre sur votre facture ou votre espace client.</div>
+    <div class="fg"><label>Fournisseur et offre</label><input id="gz-offre" autocapitalize="words" placeholder="ex : ENGIE Gaz Passerelle"></div>
+    <div class="f2"><div class="fg"><label>Fin du prix / de l'offre</label><input id="gz-promo" type="date"></div><div class="fg"><label>Rappel</label><button class="btn" type="button" id="b-cal-gz" style="width:100%">📅 Ajouter au calendrier</button></div></div>
+    <div class="f2">
+      <div class="fg"><label>Prix du kWh TTC (€)</label><input id="gz-prix" inputmode="decimal" placeholder="ex : 0,1200"></div>
+      <div class="fg"><label>Abonnement TTC (€ / an)</label><input id="gz-abo" inputmode="decimal" placeholder="ex : 280"></div>
+      <div class="fg"><label>Coefficient de conversion (kWh / m³)</label><input id="gz-coef" inputmode="decimal" placeholder="ex : 11,2"></div>
+      <div class="fg"><label>Conso annuelle (kWh) · vide = estimée</label><input id="gz-an" inputmode="numeric"></div>
+    </div>
+    <div class="lbl" style="margin:10px 0 4px">Consommation connue (facture ou espace client)</div>
+    <div class="f2">
+      <div class="fg"><label>Du</label><input id="gz-ra" type="date"></div>
+      <div class="fg"><label>Au</label><input id="gz-rb" type="date"></div>
+      <div class="fg"><label>kWh consommés</label><input id="gz-rk" inputmode="numeric" placeholder="ex : 5981"></div>
+    </div>
+    <div class="hint" id="gz-anhint"></div>
+    <div class="hint">Le compteur mesure des m³ ; la facture les convertit en kWh avec ce coefficient (≈ 10,5 à 11,5). Offre à <b>prix fixe</b> : le prix ne bouge pas. Offre <b>indexée</b> : il change chaque mois, pensez à le mettre à jour (l'app applique le prix actuel à tout l'historique).</div>
+    <div class="btns" style="margin-top:10px"><button class="btn" id="gz-exp">Copier mes données</button><button class="btn" id="gz-imp">Coller des données</button></div>
+    <div class="hint">L'historique GRDF, les relevés et les événements sont dans InfluxDB, partagés entre tous vos appareils. Les prix, l'offre et la commune restent sur cet appareil : utilisez ces boutons pour les transférer.</div>
+  </div>
+  <div class="card form">
+    <div class="h2">Historique GRDF</div>
+    <div class="hint">Importez le fichier « Relevés mensuels » (CSV) téléchargé sur votre espace GRDF. Les mois sont enregistrés dans votre base InfluxDB (tableau <code>gaz_mois</code>) : ils sont visibles depuis tous vos appareils et ne quittent pas votre réseau. Réimporter le même fichier ne crée pas de doublon.</div>
+    <input type="file" id="gz-csv" accept=".csv,text/csv,text/plain" hidden>
+    <button class="btn pri" id="gz-csvbtn" style="width:100%;margin-top:8px">Importer un fichier GRDF (CSV)</button>
+    <div class="hint" id="gz-csvhint" style="margin-top:6px"></div>
+    <div class="lbl" style="margin:14px 0 4px">Météo (températures superposées à la consommation)</div>
+    <div class="f2"><div class="fg"><label>Commune</label><input id="gz-mvil" placeholder="ex : nom de votre commune" autocapitalize="words"></div><div class="fg"><label>&nbsp;</label><button class="btn" id="gz-mbtn" style="width:100%">Rechercher</button></div></div>
+    <div id="gz-mres" class="hint"></div>
+    <div class="lbl" style="margin:14px 0 4px">Événements affichés sur les graphiques</div>
+    <div id="gz-evts" class="hint"></div>
+    <div class="f2" style="margin-top:6px">
+      <div class="fg"><label>Date</label><input id="gz-evd" type="date"></div>
+      <div class="fg"><label>Événement</label><input id="gz-evl" placeholder="ex : Nouvelle chaudière"></div>
+    </div>
+    <button class="btn" id="gz-evadd" style="width:100%">Ajouter l'événement</button>
+  </div>
+  </div>
+  <div class="setsub" id="set-ev" hidden>
+    <button class="setback" type="button">‹ Réglages</button>
+    <div class="h1set">🚗 Véhicule électrique</div>
+  <div class="card form">
+    <div class="h2">Ma voiture et sa recharge</div>
+    <div class="f2">
+      <div class="fg"><label>Kilomètres par an (total)</label><input id="f-evkm" inputmode="numeric"></div><div class="fg"><label>Trajets du quotidien (km/jour)</label><input id="f-evdaily" inputmode="numeric" placeholder="ex : 35"></div><div class="fg"><label>Km/an rechargés hors maison (vacances, bornes rapides)</label><input id="f-evaway" inputmode="numeric" placeholder="ex : 4000"></div>
+      <div class="fg"><label>Conso (kWh/100 km)</label><input id="f-evcons" inputmode="decimal"></div>
+      <div class="fg"><label>Courant de charge</label><select id="f-evamp"><option value="8">8 A (1,8 kW)</option><option value="10">10 A (2,3 kW)</option><option value="13">13 A (3,0 kW)</option><option value="16">16 A (3,7 kW)</option></select></div>
+      <div class="fg"><label>Rendement de charge</label><select id="f-eveff"><option value="80">80 %</option><option value="85">85 % (Green'Up)</option><option value="90">90 %</option></select></div>
+      <div class="fg"><label>Début de charge (vide = début des HC de nuit)</label><input id="f-evstart" type="time"></div>
+      <div class="fg"><label>Durée max par nuit</label><select id="f-evmaxh"><option value="auto">Toutes les HC de nuit</option><option value="3">3 h</option><option value="4">4 h</option><option value="5">5 h</option><option value="6">6 h</option><option value="7">7 h</option><option value="8">8 h</option></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2">📡 Connecter la voiture</div>
+    <div id="tz-conn" class="hint"></div>
+  </div>
+  </div>
+  <div class="setsub" id="set-srv" hidden>
+    <button class="setback" type="button">‹ Réglages</button>
+    <div class="h1set">🖥️ Serveur et données</div>
   <div class="card form">
     <div class="h2">Connexion InfluxDB</div>
     <div class="fg"><label>URL (IP:port)</label><input id="f-url" inputmode="url" autocapitalize="off" autocorrect="off"></div>
@@ -507,12 +541,27 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <button class="btn pri" id="b-test">Tester la connexion</button>
     <div class="hint" id="influx-hint">La page interroge InfluxDB directement depuis le téléphone : il faut être sur le même réseau (ou VPN). Page ouverte en https : InfluxDB est joint en https sur le port 8443 (proxy inversé du NAS).</div>
   </div>
-
+  <div class="card">
+    <div class="h2">Synchronisation des réglages</div>
+    <div class="hint">Vos réglages (électricité, gaz, véhicule, assistant) sont enregistrés dans InfluxDB (tableau <code>app_settings</code>) et retrouvés automatiquement sur tous vos appareils.</div>
+    <div id="sync-st" class="hint" style="margin-top:8px"></div>
+    <button class="btn" id="b-sync" style="width:100%;margin-top:8px">Synchroniser maintenant</button>
+  </div>
+  <details class="card">
+    <summary>Diagnostic</summary>
+    <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
+    <pre id="raw-pre" hidden></pre>
+  </details>
+  </div>
+  <div class="setsub" id="set-ai" hidden>
+    <button class="setback" type="button">‹ Réglages</button>
+    <div class="h1set">🤖 Assistant IA</div>
   <div class="card form" id="c-ai">
     <div class="h2">Assistant IA</div>
     <div class="hint">Le bouton <b style="color:var(--ye)">●</b> en bas à droite permet de poser des questions sur vos graphiques, vos coûts et vos tarifs.</div>
     <div class="fg"><label>Service</label><select id="f-aiprov"><option value="gemini">Google Gemini (gratuit)</option><option value="groq">Groq (gratuit)</option><option value="openrouter">OpenRouter (modèles « :free »)</option><option value="ollama">Ollama (sur mon réseau, privé)</option><option value="custom">Autre service compatible OpenAI</option></select></div>
     <div class="fg" id="ai-keyfg"><label>Clé API</label><input id="f-aikey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="f-aisync"> Synchroniser aussi la clé sur mes appareils (enregistrée en clair dans InfluxDB)</label>
     <div class="hint" id="ai-keyhelp" style="margin-top:-4px"></div>
     <div class="fg" id="ai-urlfg"><label>Adresse de l'API</label><input id="f-aiurl" inputmode="url" autocapitalize="off" autocorrect="off"></div>
     <div class="fg"><label>Modèle</label><input id="f-aimodel" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
@@ -521,28 +570,23 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint" id="ai-hint"></div>
     <div class="hint">La clé reste sur cet appareil. À chaque question, un résumé de vos données de consommation (sans mot de passe ni adresse) est envoyé au service choisi. Les offres gratuites de Google et des autres services peuvent utiliser ces échanges pour améliorer leurs modèles ; Ollama reste 100 % chez vous.</div>
   </div>
-
-  <details class="card" id="d-hcv">
-    <summary>Vérifier mes plages HC</summary>
-    <div class="seg mini" id="hcv-seg" style="margin-bottom:8px"></div>
-    <div class="hint" id="hcv-info">Calcul…</div>
-    <div class="cc" style="margin-top:8px"><canvas id="c-hcv"></canvas></div>
-  </details>
-
-  <details class="card">
-    <summary>Diagnostic</summary>
-    <div class="btns"><button class="btn" id="b-raw">Lire InfluxDB</button><button class="btn" id="b-copy">Copier</button></div>
-    <pre id="raw-pre" hidden></pre>
-  </details>
-  <div class="hint" style="text-align:center;padding:4px 0 10px">Les réglages sont enregistrés sur cet appareil uniquement.</div>
+  </div>
+  <div class="setsub" id="set-about" hidden>
+    <button class="setback" type="button">‹ Réglages</button>
+    <div class="h1set">ℹ️ À propos</div>
+  <div class="card">
+    <div class="h2">À propos de cette page</div>
+    <ul class="list" id="about"></ul>
+    <button class="btn" id="b-upd" style="width:100%;margin-top:10px">Vérifier s'il existe une version plus récente</button>
+    <div class="hint" id="upd-hint" style="margin-top:6px"></div>
+  </div>
+  </div>
 </section>
 </main>
 
 <nav class="tabbar" id="tabbar">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button data-v="hist"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-8M20 20v-5M3 20h18"/></svg>Historique</button>
-  <button data-v="ana"><svg viewBox="0 0 24 24"><path d="M21 12.5A9 9 0 1 1 11.5 3v9.5z"/><path d="M15 3.4A9 9 0 0 1 20.6 9H15z"/></svg>Comprendre</button>
-  <button data-v="eco"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/></svg>Économies</button>
+  <button data-v="elec"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>Électricité</button>
   <button data-v="gaz"><svg viewBox="0 0 24 24"><path d="M12 2.5c.6 3-1.2 4.6-2.8 6.4C7.6 10.7 6 12.6 6 15.2A6 6 0 0 0 12 21.5a6 6 0 0 0 6-6.3c0-2.4-1.3-4.3-2.6-5.7-.4 1.4-1.2 2.4-2.3 2.8.6-3.1-.1-6.4-1.1-9.8z"/><path d="M12 21.5c-1.8 0-3-1.3-3-3 0-1.8 1.6-2.8 3-4.6 1.4 1.8 3 2.8 3 4.6 0 1.7-1.2 3-3 3z"/></svg>Gaz</button>
   <button data-v="tesla"><svg viewBox="0 0 24 24"><path d="M3 15.5V13l2.2-4.6A2 2 0 0 1 7 7.3h10a2 2 0 0 1 1.8 1.1L21 13v2.5a1 1 0 0 1-1 1h-1M5 16.5H4a1 1 0 0 1-1-1M9 16.5h6M3.5 13h17"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/></svg>Tesla</button>
 </nav>
@@ -559,7 +603,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="13-12-2026e";
+const APPV="14-12-2026a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -624,7 +668,7 @@ function trvBox(){const c=cfg(),trv=c.tarifMode!=="CUSTOM";$("custom-prices").hi
  <li><span>Tempo HP / HC</span><span>${c.tempoNA?"non disponible en "+c.kvaEff+" kVA":`bleu ${nf(pe(c.bleuHP,c,"TEMPO"),4)} / ${nf(pe(c.bleuHC,c,"TEMPO"),4)}<br>blanc ${nf(pe(c.blancHP,c,"TEMPO"),4)} / ${nf(pe(c.blancHC,c,"TEMPO"),4)}<br>rouge ${nf(pe(c.rougeHP,c,"TEMPO"),4)} / ${nf(pe(c.rougeHC,c,"TEMPO"),4)}<br><span class="xs mu">abo ${eur(c.aboTempo*daFor(c,"TEMPO"))}/mois${c.type==="TEMPO"?r:""}</span>`}</span></li></ul>`;}
 function readForm(){const o={...DEF,...stored()};FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;const v=e.value;o[k]=t==="n"?num(v):t==="b"?v==="1":String(v).trim();});o.influxUrl=(o.influxUrl||"").replace(/\/+$/,"");o.cfgVer=2;return o;}
 let svT;
-function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async()=>{const o=readForm();if(/^f-hc/.test(id))o.hcManual=true;store(o);toast("Enregistré ✓");trvBox();
+function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async()=>{const o=readForm();if(/^f-hc/.test(id))o.hcManual=true;o._ts=Date.now();store(o);if(!CONN.has(id))syncPush(["config"]);toast("Enregistré ✓");trvBox();
  if(CONN.has(id)){clearCaches();await refreshCore();return;}
  if(id==="f-type"&&o.type==="AUTO")await detectContract(true);
  recost();renderView(true);if(view==="eco")renderEco();if(view==="tesla")renderTesla();},400);}
@@ -649,7 +693,7 @@ async function refreshFields(){const r=await q(`SHOW FIELD KEYS FROM "${M()}"`);
 async function fields(){if(fieldSet&&fieldsFresh)return fieldSet;
  if(!fieldSet){try{const o=JSON.parse(localStorage.getItem("teleinfo_fields")||"null");if(o&&o.src===srcKey())fieldSet=new Set(o.f);}catch(e){}}
  if(fieldSet){if(!fieldsFresh){fieldsFresh=true;refreshFields();}return fieldSet;}return refreshFields();}
-function netStatus(){const b=$("banner"),sd=$("sd");if(lastNetErr&&Date.now()-lastOk>30000){const s=ix();b.innerHTML=`<b>Impossible de joindre InfluxDB</b> (${s.url}) : ${lastNetErr}.<br>Êtes-vous sur le Wi-Fi de la maison (ou en VPN) ? <button onclick="go('set')">Vérifier les réglages</button>`;b.hidden=false;sd.className="sd ko";}else{b.hidden=true;sd.className="sd"+(lastOk?" ok":"");}}
+function netStatus(){const b=$("banner"),sd=$("sd");if(lastNetErr&&Date.now()-lastOk>30000){const s=ix();b.innerHTML=`<b>Impossible de joindre InfluxDB</b> (${s.url}) : ${lastNetErr}.<br>Êtes-vous sur le Wi-Fi de la maison (ou en VPN) ? <button onclick="go('set','srv')">Vérifier les réglages</button>`;b.hidden=false;sd.className="sd ko";}else{b.hidden=true;sd.className="sd"+(lastOk?" ok":"");}}
 
 /* ================= Tarifs / périodes ================= */
 const hcCache={};
@@ -790,7 +834,7 @@ function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
  return{c,now,t0,m0,m1,pm0,A30,avgDay,avgK,projMonth,full,yearE,yearK,yearAbo:aboFor(c)*12,avgPrice:A30.k?A30.cost/A30.k:pe(keyPrice(periodAt(now,c),c),c)};}
 function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),Ys=agg(D.h.filter(b=>b.t>=y0&&b.t<now-864e5));
- gzHome();renderPromoAlert();renderPower("24h","5m","c-power-h","pwh-max").catch(()=>{});$("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tsplit").innerHTML=costSplit(T)+hcChip(T);$("h-ysplit").innerHTML=costSplit(Y)+hcChip(Y);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
+ gzHome();tzHome();renderPromoAlert();renderOverview(S);$("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tsplit").innerHTML=costSplit(T)+hcChip(T);$("h-ysplit").innerHTML=costSplit(Y)+hcChip(Y);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
  $("h-yk").textContent=nf(Y.k,2);$("h-ye").textContent=eur(Y.cost);$("h-ycmp").innerHTML=delta(Y.k,S.avgK,"vs moy. 30 j");
  const Mo=agg(D.d.filter(b=>b.t>=m0)),PMs=agg(D.d.filter(b=>b.t>=pm0&&b.t<pm0+(now-m0)));
  $("h-mlbl").textContent=new Date().toLocaleDateString("fr-FR",{month:"long"});$("h-mk").textContent=nf(Mo.k,0);$("h-me").textContent=eur(Mo.cost);$("h-mcmp").innerHTML=delta(Mo.k,PMs.k,"vs mois dernier");
@@ -820,6 +864,52 @@ function hcSplitHtml(o,days){const c=cfg(),G=hcGain(o,c);if(!G)return splitBar(o
  const f=v=>`<b class="${v>=0?"gn":"rd"}">${v>=0?"−":"+"}${eur(Math.abs(v),0)}/an</b>`;
  return base+`<div style="margin-top:10px;font-size:.86rem">HP/HC vs Base : ${f(ya)}${ev?` <span class="mu">· avec la Tesla ≈ ${(ya+evg>=0?"−":"+")+eur(Math.abs(ya+evg),0)}/an</span>`:""}</div>`;}
 const hcChip=o=>{const G=hcGain(o,cfg());return G?` · <span class="hcchip ${G.share>=G.S.s?"gn":"rd"}">HC ${Math.round(G.share*100)} % ${G.share>=G.S.s?"✓":"✗"}</span>`:"";};
+/* ================= Navigation : onglets, sous-onglets Électricité, rubriques des Réglages ================= */
+const ELEC=["hist","ana","eco"];let lastElec=localStorage.getItem("teleinfo_elecsub")||"hist",setCur="home";
+function setSub(n){setCur=n;document.querySelectorAll(".setsub").forEach(x=>x.hidden=x.id!=="set-"+n);window.scrollTo(0,0);
+ try{if(n==="home")renderSetHome();else if(n==="gaz"){renderGaz();gzMeteoUi();}else if(n==="ev")renderTesla();else if(n==="about")renderAbout();else if(n==="srv")renderSyncSt();else if(n==="elec")trvBox();}catch(e){window.showErr&&window.showErr("Réglages : "+e.message);}}
+// résumés et badges de la page Réglages
+function renderSetHome(){const c=cfg(),st=stored(),f=t=>new Date(t).toLocaleDateString("fr-FR"),badge=(id,t)=>{const b=$(id);b.hidden=!t;b.textContent=t||"";};
+ $("ss-elec").textContent=[typeLabel(c.type).replace("Heures pleines / creuses","HP/HC"),c.kvaEff+" kVA",st.remise?`−${nf(st.remise,st.remise%1?1:0)} % HT`+(st.promoEnd?" jusqu'au "+f(st.promoEnd):""):"sans remise"].join(" · ");
+ badge("sb-elec",st.remise&&!st.promoEnd?"date de fin":"");
+ $("ss-gaz").textContent=GZ.prix?[GZ.offre||"offre ?",nf(GZ.prix,3)+" €/kWh",GZ.abo?nf(GZ.abo,0)+" €/an":"abo ?"].join(" · "):"prix à renseigner";
+ badge("sb-gaz",!GZ.prix?"prix":!GZ.meteo?"météo":"");
+ $("ss-ev").textContent=`Model Y · ${c.evAmp||13} A · ${nf(+c.evKm||0,0)} km/an`;badge("sb-ev",tzData&&tzData.ok?"":"TeslaMate");
+ const ok=lastOk&&!lastNetErr;$("ss-srv").innerHTML=ok?`<span class="gn">✓ InfluxDB connecté</span>${GZI.length?" · "+GZI.length+" mois de gaz":""}`:`<span class="rd">InfluxDB injoignable</span>`;badge("sb-srv",ok?"":"connexion");
+ $("ss-ai").textContent=aiReady()?aiP().n.replace(/ \(.*\)/,"")+" · configuré":"non configuré";$("ss-about").textContent="Version "+APPV;}
+// case « Tesla · ce soir » de l'accueil
+function tzHome(){const el=$("tz-home");if(!el)return;const c=cfg(),today=dayKey(),km=TZ.day===today&&TZ.km!=null?TZ.km:(+c.evDaily||0);
+ if(!km){el.innerHTML=`<div class="val">--</div><div class="cmp mu">Indiquez vos trajets du quotidien (⚙︎ › Véhicule)</div>`;return;}
+ const cons=(TZ.day===today&&TZ.cons)||+c.evCons||17,eff=(+c.evEff||85)/100,amp=+c.evAmp||13,h=km*cons/100/eff/(amp*230/1000),st=hm(c.evStart)??nightStart(c);
+ el.innerHTML=`<div class="val">${fmtH(h)}</div><div class="cmp mu">${nf(km,0)} km · ${amp} A · ${hcFmt(st)} → ${hcFmt(st+h*60)}</div>`;}
+// carte « Ce mois · toutes énergies »
+function renderOverview(S){const now=new Date(),m=now.getMonth(),el=S.projMonth||0;let gz=null;
+ const byKey={};GZI.forEach(x=>{const d=new Date(x.t);byKey[d.getFullYear()*12+d.getMonth()]=x;});
+ const ref=byKey[now.getFullYear()*12+m]||byKey[(now.getFullYear()-1)*12+m];if(ref&&GZ.prix)gz=ref.kwh*GZ.prix+(GZ.abo||0)/12;
+ $("ov-mlbl").textContent=MO[m].replace(".","")+" "+now.getFullYear()+" · toutes énergies (fin de mois estimée)";
+ $("ov-mtot").textContent=S.avgDay?"≈ "+eur(el+(gz||0),0):"--";
+ $("ov-mdet").innerHTML=`⚡ électricité ${S.avgDay?eur(el,0):"--"} · 🔥 gaz ${gz!=null?"≈ "+eur(gz,0):GZI.length?"prix à renseigner":"—"}`+(gz!=null&&!byKey[now.getFullYear()*12+m]?` <span class="xs">(d'après ${MO[m]} ${now.getFullYear()-1})</span>`:"")+" · 🚗 —";}
+// commune météo : affichée une fois choisie, modifiable sur demande
+function gzMeteoUi(){const i=$("gz-mvil"),b=$("gz-mbtn");if(!i)return;if(GZ.meteo&&!i._edit){i.value=GZ.meteo.n+" ✓";i.readOnly=true;i.classList.add("inp-ro");b.textContent="Modifier";
+  if(!$("gz-mres").textContent||/^Commune/.test($("gz-mres").textContent))$("gz-mres").innerHTML=metOk()?`<span class="gn">✓ Températures chargées : ${Object.keys(MET.months).length} mois</span>`:"Températures non chargées : ouvrez l'onglet Gaz.";}
+ else{i.readOnly=false;i.classList.remove("inp-ro");b.textContent="Rechercher";if(/ ✓$/.test(i.value))i.value="";}}
+/* ================= Synchronisation des réglages dans InfluxDB (tableau app_settings) ================= */
+let SYNC={at:0,err:null,msg:""},syncT;
+const syncPayload=k=>{if(k==="config"){const o={...stored()};delete o.influxPass;return o;}if(k==="gaz"){const o={...GZ};delete o.rel;return o;}
+ if(k==="ai"){const o={prov:aiS.prov,model:aiS.model,url:aiS.url,sync:!!aiS.sync,_ts:aiS._ts||0};if(aiS.sync)o.key=aiS.key;return o;}};
+function syncPush(keys=["config","gaz","ai"]){clearTimeout(syncT);syncT=setTimeout(async()=>{try{const now=Math.round(Date.now()/1000);
+  await influxWrite(keys.map(k=>{const o=syncPayload(k);return `app_settings,k=${k} json=${lpStr(JSON.stringify(o))},ts=${o._ts||0} ${now}`;}));SYNC={at:Date.now(),err:null,msg:"envoyés"};}catch(e){SYNC={...SYNC,err:e.message};}renderSyncSt();},1200);}
+async function syncPull(){let changed=false;try{for(const k of ["config","gaz","ai"]){const r=await rawQ(`SELECT last("json") FROM "app_settings" WHERE "k"='${k}'`);if(r.err)throw new Error(r.err);
+  const v=r.ser[0]&&r.ser[0].values[0]&&r.ser[0].values[0][1];let rem=null;try{rem=v?JSON.parse(v):null;}catch(e){}
+  const loc=k==="config"?stored():k==="gaz"?GZ:aiS;
+  if(rem&&(rem._ts||0)>(loc._ts||0)){changed=true;
+   if(k==="config"){const cur=stored(),keep={influxUrl:cur.influxUrl,influxDb:cur.influxDb,influxMeas:cur.influxMeas,influxUser:cur.influxUser,influxPass:cur.influxPass};const o={...rem};Object.keys(keep).forEach(x=>{if(keep[x]!==undefined)o[x]=keep[x];});localStorage.setItem(LS,JSON.stringify(o));}
+   else if(k==="gaz"){GZ={...GZ,...rem,rel:GZ.rel};gzSave(false);}
+   else{aiS={...aiS,...rem,key:rem.key!==undefined?rem.key:aiS.key};try{localStorage.setItem("teleinfo_ai",JSON.stringify(aiS));}catch(e){}}}
+  else if(!rem||(loc._ts||0)>(rem._ts||0))syncPush([k]);}
+ SYNC={at:Date.now(),err:null,msg:changed?"récupérés":"à jour"};}catch(e){SYNC={...SYNC,err:e.message};}
+ renderSyncSt();if(changed){fillForm();aiForm();recost();renderView(true);toast("Réglages synchronisés");}}
+function renderSyncSt(){const el=$("sync-st");if(!el)return;el.innerHTML=SYNC.err?`<span class="rd">⚠ ${aiEsc(SYNC.err)}</span>`:SYNC.at?`<span class="gn">✓ Réglages ${SYNC.msg}</span> · ${new Date(SYNC.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"Pas encore synchronisé.";}
 /* ================= Vue Historique ================= */
 const RANGES=[["24h","24 h"],["7j","7 jours"],["30j","30 jours"],["12m","12 mois"]];
 let hRange=localStorage.getItem("teleinfo_hrange")||"7j",hUnit="k";
@@ -1090,7 +1180,7 @@ let aiS={prov:"gemini",key:"",model:"",url:""};try{Object.assign(aiS,JSON.parse(
 let aiMsgs=[],aiBusy=false,lastLive=null,lastSim=null;
 const aiP=()=>AI_P[aiS.prov]||AI_P.gemini,aiModel=()=>(aiS.model||aiP().m||"").replace(/^models\//,""),aiUrl=()=>(aiS.url||aiP().u||"").replace(/\/+$/,"");
 const aiReady=()=>!!aiModel()&&(aiS.prov==="gemini"?!!aiS.key:aiS.prov==="ollama"||aiS.prov==="custom"?!!aiUrl():!!aiS.key);
-function aiSave(){try{localStorage.setItem("teleinfo_ai",JSON.stringify(aiS));}catch(e){}}
+function aiSave(){aiS._ts=Date.now();try{localStorage.setItem("teleinfo_ai",JSON.stringify(aiS));}catch(e){}syncPush(["ai"]);}
 function aiEsc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
 function aiMd(t){t=String(t||"").replace(/<think>[\s\S]*?<\/think>/g,"").trim();const L=aiEsc(t).split("\n"),out=[];let tb=null;
  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>").replace(/`([^`]+)`/g,"<code>$1</code>");
@@ -1156,7 +1246,7 @@ async function aiListModels(){const h=$("ai-hint"),sel=$("f-aimlist");h.textCont
    if(aiS.prov==="openrouter")ids=ids.filter(x=>/:free$/.test(x)).concat(ids.filter(x=>!/:free$/.test(x)));}
   if(!ids.length)throw new Error("aucun modèle");sel.innerHTML=`<option value="">— choisir parmi ${ids.length} modèles —</option>`+ids.map(x=>`<option${x===aiModel()?" selected":""}>${aiEsc(x)}</option>`).join("");sel.hidden=false;h.textContent="Choisissez un modèle dans la liste.";}
  catch(e){h.textContent="⚠ "+(e instanceof TypeError?"service injoignable (adresse, réseau ou CORS)":e.message);}}
-function aiForm(){const p=aiP();$("f-aiprov").value=aiS.prov;$("f-aikey").value=aiS.key||"";$("f-aimodel").value=aiS.model||"";$("f-aimodel").placeholder=p.m||"touchez « Lister les modèles »";
+function aiForm(){const p=aiP();if($("f-aisync"))$("f-aisync").checked=!!aiS.sync;$("f-aiprov").value=aiS.prov;$("f-aikey").value=aiS.key||"";$("f-aimodel").value=aiS.model||"";$("f-aimodel").placeholder=p.m||"touchez « Lister les modèles »";
  $("f-aiurl").value=aiS.url||"";$("f-aiurl").placeholder=p.u||"https://…/v1";$("ai-urlfg").hidden=aiS.prov==="gemini";$("ai-keyfg").querySelector("label").textContent=p.nokey?"Clé API (facultative)":"Clé API";
  $("ai-keyhelp").innerHTML=p.k?`Clé gratuite : <a href="${p.k}" target="_blank" rel="noopener" style="color:var(--cy)"><b>${p.kn}</b></a> → créer une clé, puis collez-la ici.`:aiS.prov==="ollama"?"Ollama doit autoriser cette page : variable <code>OLLAMA_ORIGINS=*</code> sur la machine qui l'exécute.":"";$("f-aimlist").hidden=true;}
 function aiRender(){const box=$("ai-msgs");
@@ -1177,9 +1267,10 @@ function aiClose(){$("ai").hidden=true;document.body.classList.remove("ai-on");}
 function aiInit(){$("ai-fab").onclick=aiOpen;$("ai-close").onclick=aiClose;$("ai-clear").onclick=()=>{aiMsgs=[];aiRender();};
  $("ai-form").onsubmit=e=>{e.preventDefault();aiSend($("ai-in").value);};$("ai-in").addEventListener("input",aiGrow);
  $("ai-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!("ontouchstart"in window)){e.preventDefault();aiSend($("ai-in").value);}});
- $("ai-msgs").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)aiSend(c.textContent);if(e.target.id==="ai-goset"){aiClose();go("set");setTimeout(()=>$("c-ai").scrollIntoView({behavior:"smooth"}),50);}});
+ $("ai-msgs").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)aiSend(c.textContent);if(e.target.id==="ai-goset"){aiClose();go("set","ai");}});
  if(window.visualViewport){visualViewport.addEventListener("resize",aiFit);visualViewport.addEventListener("scroll",aiFit);}
  aiForm();$("f-aiprov").onchange=e=>{aiS.prov=e.target.value;aiS.model="";aiS.url="";aiSave();aiForm();};
+ $("f-aisync").addEventListener("change",e=>{aiS.sync=e.target.checked;aiSave();});
  [["f-aikey","key"],["f-aimodel","model"],["f-aiurl","url"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{aiS[k]=e.target.value.trim();aiSave();}));
  $("f-aimlist").onchange=e=>{if(e.target.value){aiS.model=e.target.value;$("f-aimodel").value=aiS.model;aiSave();}};
  $("b-ailist").onclick=aiListModels;
@@ -1211,7 +1302,7 @@ const GZ_MO=[17,14,12,8,4,2,1.5,1.5,2.5,6,11,16];
 function gzShare(a,b){const tot=GZ_MO.reduce((x,y)=>x+y,0);let sh=0;for(let t=a;t<b;t+=864e5){const d=new Date(t),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();sh+=GZ_MO[d.getMonth()]/dim/tot;}return sh;}
 const gzDate=v=>{if(!v)return null;const [y,m,d]=String(v).split("-").map(Number);return y?new Date(y,m-1,d,12).getTime():null;};try{Object.assign(GZ,JSON.parse(localStorage.getItem("teleinfo_gaz")||"{}"));}catch(e){}
 const gzNum=v=>{const n=parseFloat(String(v||"").replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0;};
-function gzSave(){try{localStorage.setItem("teleinfo_gaz",JSON.stringify(GZ));}catch(e){}}
+function gzSave(user=true){if(user)GZ._ts=Date.now();try{localStorage.setItem("teleinfo_gaz",JSON.stringify(GZ));}catch(e){}if(user)syncPush(["gaz"]);}
 /* ----- Historique gaz dans InfluxDB (mesures gaz_mois et gaz_evt) ----- */
 let GZI=[],GZE=[];try{const c=JSON.parse(localStorage.getItem("teleinfo_gazdb")||"null");if(c){GZI=c.m||[];GZE=c.e||[];}}catch(e){}
 let GZDB={at:0,err:null};
@@ -1226,7 +1317,7 @@ async function loadGzDb(){const R1=await rawQ(`SELECT "kwh","m3","coef","index_d
  const R3=await rawQ(`SELECT "index" FROM "gaz_releve" WHERE time > now() - 7300d`);
  if(!R3.err){const dbr=(R3.ser[0]?R3.ser[0].values:[]).map(v=>({t:new Date(v[0]).getTime(),idx:+v[1]})).filter(x=>isFinite(x.idx)),have=new Set(dbr.map(x=>x.t));
   const local=GZ.rel.filter(x=>!have.has(x.t));if(local.length){try{await influxWrite(local.map(x=>`gaz_releve index=${x.idx} ${Math.round(x.t/1000)}`));local.forEach(x=>dbr.push(x));}catch(x){}}
-  const mm=new Map(GZ.rel.map(x=>[x.t,x]));dbr.forEach(x=>mm.set(x.t,x));GZ.rel=[...mm.values()].sort((a,b)=>a.t-b.t);gzSave();GZDB.rel=dbr.length;}
+  const mm=new Map(GZ.rel.map(x=>[x.t,x]));dbr.forEach(x=>mm.set(x.t,x));GZ.rel=[...mm.values()].sort((a,b)=>a.t-b.t);gzSave(false);GZDB.rel=dbr.length;}
  if(m)GZI=m.values.map(v=>({t:new Date(v[0]).getTime(),kwh:+v[1],m3:+v[2],coef:+v[3],i0:+v[4],i1:+v[5]})).filter(x=>x.kwh>=0).sort((a,b)=>a.t-b.t);
  if(e)GZE=e.values.filter(v=>v[1]).map(v=>({t:new Date(v[0]).getTime(),l:String(v[1])})).sort((a,b)=>a.t-b.t);
  try{localStorage.setItem("teleinfo_gazdb",JSON.stringify({m:GZI,e:GZE,at:Date.now()}));}catch(x){}if($("gz-src"))$("gz-src").innerHTML=gzSrcTxt();return GZI;}
@@ -1353,22 +1444,15 @@ function renderGzHist(){const labs=[],keys=[];for(let y=gHistFrom;y<=2026;y++)fo
  $("gz-histsum").innerHTML=`<div class="tz-stats" style="text-align:center"><div><b class="gn">${nf(mn[1]*100,1)} c</b><span class="xs mu">plus bas · ${nm(mn[0])}</span></div><div><b class="rd">${nf(mx[1]*100,1)} c</b><span class="xs mu">plus haut · ${nm(mx[0])}</span></div><div><b>${y12?(last[1]>=y12?"+":"−")+Math.round(Math.abs(last[1]/y12-1)*100)+" %":"—"}</b><span class="xs mu">sur 12 mois</span></div></div>`;}
 function renderGzCmp(){const G=gzCalc(),Y=gzYear(G),out=$("gz-cmp"),alts=gzAlts();
  $("gz-alts").innerHTML=alts.map((x,i)=>`<tr><td><input data-i="${i}" data-k="n" value="${aiEsc(x.n||"")}" style="width:100%;min-width:120px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><input data-i="${i}" data-k="p" inputmode="decimal" value="${x.p?String(x.p).replace(".",","):""}" style="width:72px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><input data-i="${i}" data-k="a" inputmode="decimal" value="${x.a?String(x.a).replace(".",","):""}" placeholder="=" style="width:72px;font-size:16px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px"></td><td><button class="gz-delalt" data-i="${i}" style="color:var(--rd);padding:2px 6px">✕</button></td></tr>`).join("");
- if(!Y||!GZ.prix){out.innerHTML=`<div class="hint">Renseignez le prix du kWh, l'abonnement et une consommation (relevés ou consommation connue) dans « Mon contrat gaz ».</div>`;return;}
+ if(!Y||!GZ.prix){out.innerHTML=`<div class="hint">Renseignez le prix du kWh, l'abonnement et une consommation dans <a class="go-set" data-sub="gaz" style="color:var(--cy)">⚙︎ Réglages › Gaz</a>.</div>`;return;}
  const cur={n:GZ.offre||"Mon offre actuelle",p:GZ.prix,a:GZ.abo||0,cur:true},rows=[cur,...alts.filter(x=>x.p>0).map(x=>({...x,a:x.a>0?x.a:(GZ.abo||0)}))].map(x=>({...x,y:Y.k*x.p+x.a}));const cur0=rows[0];
  const best=rows.reduce((m,x)=>x.y<m.y?x:m,rows[0]);
  out.innerHTML=`<div class="hint" style="margin-bottom:6px">Consommation : <b>${nf(Y.k,0)} kWh/an</b> (${Y.how}).</div>`+rows.sort((a,b)=>a.y-b.y).map(x=>`<div class="offer${x===best?" best":""}"><div><div class="n">${aiEsc(x.n)}${x===best?'<span class="tag g">le moins cher</span>':""}${x.cur?'<span class="tag c">actuel</span>':""}</div><div class="xs mu">${nf(x.p,4)} €/kWh · abo ${eur(x.a,0)}/an</div></div><div class="p"><b>${eur(x.y,0)}</b><div class="xs ${x.cur?"mu":x.y<cur0.y?"gn":"rd"}">${x.cur?"/ an":(x.y<cur0.y?"−":"+")+eur(Math.abs(x.y-cur0.y),0)+" / an"}</div></div></div>`).join("");}
-function gzHome(){const el=$("gz-home");if(!el)return;const G=gzCalc();$("gz-minicc").hidden=true;
+// case « Gaz · 12 mois » de l'accueil
+function gzHome(){const el=$("gz-home");if(!el)return;const G=gzCalc();
  if(G.months.length>=2){const ms=G.months.slice(-12),pv=G.months.slice(-24,-12),k=ms.reduce((n,m)=>n+m.k,0),e=ms.reduce((n,m)=>n+m.e,0)+(GZ.abo||0)*ms.length/12,kp=pv.reduce((n,m)=>n+m.k,0);
-  el.innerHTML=`<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="gz-big" style="color:var(--tx)">${nf(k,0)} <small style="font-size:.9rem;font-weight:500" class="mu">kWh</small></span>${GZ.prix?`<span class="ye" style="font-size:1.2rem;font-weight:700">≈ ${eur(e,0)}</span>`:""}${pv.length===12?`<span class="dl ${k>kp?"up":"down"}">${k>kp?"▲":"▼"} ${Math.round(Math.abs(k/kp-1)*100)} %</span><span class="xs mu">vs 12 mois avant</span>`:""}</div>`+
-   `<div class="xs mu" style="margin-top:2px">${ms[0].lab} → ${ms[ms.length-1].lab}${GZ.prix?" · abonnement inclus":" · renseignez vos prix dans l'onglet Gaz"}</div>`;
-  $("gz-minicc").hidden=false;const o=barOpts("k");o.scales.y.ticks.maxTicksLimit=3;o.scales.x.ticks.maxTicksLimit=6;o.plugins.evt={list:gzEvtList(ms.map(m=>m.key))};o.plugins.tooltip.callbacks.label=i=>" "+nf(i.parsed.y,0)+" kWh";
-  mk("c-gaz-mini",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:[{label:"Gaz",data:ms.map(m=>m.k),backgroundColor:"#f97316",borderRadius:3,maxBarThickness:22,stack:"a"}]},options:o,plugins:[evtPlug]});return;}
- const Yh=gzYear(G);if(!G.last&&Yh&&GZ.prix){el.innerHTML=`≈ <b class="ye">${eur(Yh.e,0)}/an</b> abonnement inclus · ${nf(Yh.k,0)} kWh/an${GZ.offre?"<br>"+aiEsc(GZ.offre):""}`;return;}
- if(!G.last){el.innerHTML=GZ.rel.length?"Ajoutez un 2ᵉ relevé pour voir votre consommation.":"Suivez aussi votre gaz : saisissez de temps en temps l'index du compteur.";return;}
- const L=G.last,Y=gzYear(G);
- if(L.grdf){const d=new Date(L.a);el.innerHTML=`<b style="color:var(--tx)">${MO[d.getMonth()]} ${d.getFullYear()} : ${nf(L.k,0)} kWh</b> · ${kwh(L.k/L.d,1)}/jour`+(Y?`<br>12 derniers mois : ${nf(Y.k,0)} kWh${GZ.prix?` ≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus`:""}`:"")+`<br><span class="xs">Historique GRDF · pensez à importer le fichier du mois</span>`;return;}
- const ago=Math.round((Date.now()-G.r[G.r.length-1].t)/864e5);
- el.innerHTML=`<b style="color:var(--tx)">${kwh(L.k/L.d,1)}/jour</b> · ${eur((L.e+L.ab)/L.d)}/jour sur la dernière période`+(Y&&GZ.prix?`<br>≈ <b class="ye">${eur(Y.e,0)}/an</b> abonnement inclus${Y.full?"":" (estimation)"}`:"")+`<br>Dernier relevé ${ago<1?"aujourd'hui":ago<2?"hier":"il y a "+ago+" j"}${ago>=30?" — pensez à relever le compteur":""}`;}
+  el.innerHTML=`<div class="val">${nf(k,0)} <small>kWh</small></div>`+(GZ.prix?`<div class="eur">≈ ${eur(e,0)}/an</div>`:"")+(pv.length===12?`<div class="cmp">${delta(k,kp,"vs an passé")}</div>`:`<div class="cmp mu">${ms[0].lab} → ${ms[ms.length-1].lab}</div>`);return;}
+ el.innerHTML=`<div class="val">--</div><div class="cmp mu">Importez l'historique GRDF (⚙︎ Réglages › Gaz) ou saisissez des relevés.</div>`;}
 let gzDbAt=0;
 function renderGaz(){$("gz-src").innerHTML=gzSrcTxt();if(GZ.meteo&&!$("gz-mres").textContent)$("gz-mres").innerHTML=`Commune : <b>${aiEsc(GZ.meteo.n)}</b>${metOk()?" · températures chargées":""}`;if(Date.now()-gzDbAt>6e4){gzDbAt=Date.now();loadGzDb().then(async()=>{if(view==="gaz")renderGaz();gzHome();if(GZ.meteo){const before=MET&&MET.at;try{await loadMeteo();if(MET&&MET.at!==before&&view==="gaz")renderGaz();}catch(e){$("gz-mres").innerHTML=`<span class="rd">⚠ ${aiEsc(e.message)}</span>`;}}}).catch(()=>{});}
  $("gz-offre").value=GZ.offre||"";$("gz-promo").value=GZ.promo||"";$("gz-an").value=GZ.an?String(GZ.an):"";$("gz-ra").value=GZ.ref&&GZ.ref.a||"";$("gz-rb").value=GZ.ref&&GZ.ref.b||"";$("gz-rk").value=GZ.ref&&GZ.ref.kwh?String(GZ.ref.kwh):"";
@@ -1382,7 +1466,7 @@ function renderGaz(){$("gz-src").innerHTML=gzSrcTxt();if(GZ.meteo&&!$("gz-mres")
   <li><span>Consommation</span><span>${nf(L.m3,1)} m³ · ${kwh(L.k,0)}</span></li><li><span>Par jour</span><span><b>${kwh(L.k/L.d,1)}</b>${GZ.prix?" · "+eur(L.e/L.d):""}${GZ.abo?" + abo "+eur(L.ab/L.d):""}</span></li>
   ${GZ.prix?`<li><span>Coût de la période</span><span><b class="ye">${eur(L.e+L.ab)}</b></span></li>`:""}`+
   (Y?`<li><span>Sur un an</span><span>${nf(Y.k,0)} kWh${GZ.prix?` ≈ <b class="ye">${eur(Y.e,0)}</b>`:""}</span></li><li class="xs" style="display:block;color:var(--mu)">${Y.full?"Calculé sur les 12 derniers mois.":"Estimation à partir de vos relevés : le gaz dépend beaucoup de la saison (chauffage), elle s'affinera avec un an de relevés."}</li>`:"")+`</ul>`+
-  (miss.length?`<div class="hint" style="margin-top:8px">⚠ À renseigner : ${miss.join(", ")}.</div>`:"");
+  (miss.length?`<div class="hint" style="margin-top:8px">⚠ À renseigner : ${miss.join(", ")} (<a class="go-set" data-sub="gaz" style="color:var(--cy)">⚙︎ Réglages › Gaz</a>).</div>`:"");
   const ms=G.months.slice(GZI.length?-36:-13),o=barOpts(gUnit);o.scales.y.grace="12%";o.plugins.tot={on:true,max:13};o.plugins.evt={list:gzEvtList(ms.map(m=>m.key))};
   $("gz-charthint").textContent=GZI.length?"Relevés mensuels GRDF"+(G.r.length>1?" puis vos relevés":"")+". En €, coût estimé au prix repère de chaque mois, abonnement inclus (gris).":"Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).";
   const sets=gUnit==="e"?[{label:"Gaz",data:ms.map(m=>m.e),backgroundColor:"#f97316",borderRadius:2,stack:"a",maxBarThickness:26},{label:"Abonnement",data:ms.map(m=>m.ab),backgroundColor:"#94a3b8",borderRadius:2,stack:"a",maxBarThickness:26}]:[{label:"Gaz",data:ms.map(m=>m.k),backgroundColor:"#f97316",borderRadius:2,stack:"a",maxBarThickness:26}];
@@ -1394,7 +1478,7 @@ function renderGaz(){$("gz-src").innerHTML=gzSrcTxt();if(GZ.meteo&&!$("gz-mres")
   mk("c-gaz",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:sets},options:o,plugins:[totPlug,evtPlug]});}
  try{renderGzStats();}catch(e){window.showErr&&window.showErr("Statistiques gaz : "+e.message);}
  const rr=[...G.r].reverse();$("gz-list").innerHTML=rr.length?`<table><thead><tr><th>Date</th><th>Index m³</th><th>kWh/j</th><th></th></tr></thead><tbody>`+rr.map(x=>{const v=G.iv.find(i=>i.b===x.t);return `<tr><td>${new Date(x.t).toLocaleDateString("fr-FR")}</td><td>${nf(x.idx,x.idx%1?3:0)}</td><td>${v?nf(v.k/v.d,1):"–"}</td><td><button class="gz-del" data-t="${x.t}" aria-label="Supprimer" style="color:var(--rd);padding:2px 6px">✕</button></td></tr>`;}).join("")+`</tbody></table>`:"";}
-function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");
+function gzInit(){
  $("seg-gunit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;gUnit=b.dataset.u;$("seg-gunit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderGaz();});
  [["gz-prix","prix"],["gz-abo","abo"],["gz-coef","coef"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{GZ[k]=gzNum(e.target.value);gzSave();renderGaz();}));
  $("gz-add").onclick=()=>{const h=$("gz-addhint"),dv=$("gz-date").value,idx=gzNum($("gz-idx").value);if(!dv||!idx){h.textContent="⚠ Indiquez la date et l'index.";return;}
@@ -1415,12 +1499,12 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");
   try{const lines=parseGrdf(await f.text());if(!lines.length)throw new Error("aucune ligne reconnue (format GRDF « Relevés mensuels » attendu)");h.textContent=`Envoi de ${lines.length} mois dans InfluxDB…`;
    await influxWrite(lines);await loadGzDb();gzDbAt=Date.now();h.innerHTML=`<span class="gn">✓ ${lines.length} mois importés.</span>`;renderGaz();gzHome();}
   catch(x){h.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}e.target.value="";});
- $("gz-mbtn").onclick=async()=>{const n=$("gz-mvil").value.trim(),R=$("gz-mres");if(!n){R.textContent="Indiquez une commune.";return;}R.textContent="Recherche…";
+ $("gz-mbtn").onclick=async()=>{const I=$("gz-mvil");if(I.readOnly){I._edit=true;gzMeteoUi();I.focus();return;}const n=I.value.trim(),R=$("gz-mres");if(!n){R.textContent="Indiquez une commune.";return;}R.textContent="Recherche…";
   try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n)}&count=8&language=fr&countryCode=FR`),j=await r.json();const L=(j.results||[]);if(!L.length){R.textContent="Aucune commune trouvée.";return;}
    R.innerHTML=L.map((c,i)=>`<button class="chip gz-mpick" data-i="${i}" style="margin:4px 4px 0 0">${aiEsc(c.name)} · ${aiEsc(c.admin2||c.admin1||"")}${c.postcodes&&c.postcodes[0]?" ("+c.postcodes[0]+")":""}</button>`).join("");R._list=L;}
   catch(x){R.innerHTML=`<span class="rd">⚠ Recherche impossible (${aiEsc(x.message)})</span>`;}};
  $("gz-mres").addEventListener("click",async e=>{const b=e.target.closest(".gz-mpick");if(!b)return;const R=$("gz-mres"),c=R._list[+b.dataset.i];GZ.meteo={n:c.name+(c.admin2?" ("+c.admin2+")":""),lat:Math.round(c.latitude*1000)/1000,lon:Math.round(c.longitude*1000)/1000};gzSave();
-  R.textContent="Téléchargement des températures…";try{await loadMeteo(true);R.innerHTML=`<span class="gn">✓ Températures de ${aiEsc(GZ.meteo.n)} chargées.</span>`;renderGaz();}catch(x){R.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}});
+  $("gz-mvil")._edit=false;gzMeteoUi();R.textContent="Téléchargement des températures…";try{await loadMeteo(true);R.innerHTML=`<span class="gn">✓ Températures de ${aiEsc(GZ.meteo.n)} chargées.</span>`;renderGaz();}catch(x){R.innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}});
  $("gz-evts").addEventListener("click",async e=>{const b=e.target.closest(".gz-evdel");if(!b)return;const ev=GZE.find(x=>x.t===+b.dataset.t);if(!ev||!confirm(`Supprimer l'événement « ${ev.l} » du ${new Date(ev.t).toLocaleDateString("fr-FR")} ?`))return;
   try{await influxDelete("gaz_evt",ev.t);await loadGzDb();toast("Événement supprimé");renderGaz();gzHome();}catch(x){$("gz-csvhint").innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;}});
  $("gz-evadd").onclick=async()=>{const d=gzDate($("gz-evd").value),l=$("gz-evl").value.trim(),h=$("gz-csvhint");if(!d||!l){toast("Date et événement requis");return;}
@@ -1471,19 +1555,21 @@ async function renderTesla(){const c=cfg(),today=dayKey();if(TZ.day!==today){TZ=
   data_type = "float"
   name_override = "tesla"</pre>La page calculera alors seule les km parcourus chaque jour (compteur kilométrique), la batterie et l'autonomie.`;
  try{await loadTempoCal();const bins=await simBins(365);const R=simulate(bins,c);await renderEV(R);}catch(e){await renderEV(null);}}
-function tzInit(){$("tz-amp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const o=readForm();o.evAmp=+b.dataset.a;store(o);fillForm();renderTesla();});
+function tzInit(){$("tz-amp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const o=readForm();o.evAmp=+b.dataset.a;o._ts=Date.now();store(o);syncPush(["config"]);fillForm();renderTesla();});
  $("tz-km").addEventListener("change",e=>{const v=e.target.value.trim();TZ.day=dayKey();TZ.km=v===""?null:gzNum(v);tzSave();renderTesla();});
  $("tz-cons").addEventListener("change",e=>{const v=gzNum(e.target.value);TZ.cons=v>5&&v<60?v:null;tzSave();renderTesla();});}
 
 let view="home";
-function go(v){view=v;if(v==="set")renderAbout();$("btn-set").classList.toggle("on",v==="set");document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+function go(v,sub){if(v==="elec")v=lastElec;if(ELEC.includes(v)){lastElec=v;try{localStorage.setItem("teleinfo_elecsub",v);}catch(e){}}view=v;$("btn-set").classList.toggle("on",v==="set");document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+ const isEl=ELEC.includes(v);$("elec-seg").hidden=!isEl;$("elec-seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(b.dataset.v==="elec"&&isEl)));if(v==="set")setTimeout(()=>setSub(sub||"home"),0);
  try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo(0,0);renderView();}
-function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist")renderHist();else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh)fillForm();else if(view==="gaz")renderGaz();else if(view==="tesla"&&!fromRefresh)renderTesla();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
+function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist"){renderHome();renderHist();}else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh){fillForm();if(setCur==="home")renderSetHome();}else if(view==="gaz")renderGaz();else if(view==="tesla"&&!fromRefresh)renderTesla();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
 
 /* ================= Démarrage ================= */
 async function fullRefresh(){const btn=$("btn-refresh");btn.classList.add("spin");try{isoAt=0;D.peak=null;evPw=null;tzData=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();
  const gz=loadGzDb().then(()=>{gzDbAt=Date.now();gzHome();if(view==="gaz")renderGaz();}).catch(()=>{});
- await refreshCore();await gz;if(view==="eco")await renderEco();if(view==="tesla")await renderTesla();checkUpdate(false);toast("Actualisé");}finally{btn.classList.remove("spin");}}
+ await refreshCore();await gz;await syncPull();if(view==="eco")await renderEco();if(view==="tesla")await renderTesla();checkUpdate(false);toast("Actualisé");}finally{btn.classList.remove("spin");}}
 function setStatusBar(){const m=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(m)m.content=LIGHT.matches?"default":"black-translucent";}
 function renderAbout(){const a=$("about");if(!a)return;a.innerHTML=`<li><span>Version</span><span><b class="ye">${APPV}</b></span></li>
  <li><span>Adresse</span><span style="word-break:break-all">${location.origin+location.pathname}</span></li>
@@ -1516,7 +1602,11 @@ async function init(){
  $("seg-sim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;simDays=+b.dataset.d;localStorage.setItem("teleinfo_simdays",simDays);renderEco();});
  $("hcv-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hd)hcvDays=+b.dataset.hd;if(b.dataset.hs)hcvStep=+b.dataset.hs;updateHcv();});
  $("d-hcv").addEventListener("toggle",e=>{if(e.target.open)updateHcv();});
- $("btn-refresh").onclick=fullRefresh;$("btn-set").onclick=()=>go("set");aiInit();gzInit();tzInit();promoInit();renderPromoAlert();loadGzDb().then(()=>gzHome()).catch(()=>{});
+ $("btn-refresh").onclick=fullRefresh;$("btn-set").onclick=()=>go("set");
+ $("elec-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
+ $("v-set").addEventListener("click",e=>{const it=e.target.closest(".setit");if(it){setSub(it.dataset.sub);return;}if(e.target.closest(".setback"))setSub("home");});
+ document.addEventListener("click",e=>{const a=e.target.closest(".go-set");if(a){e.preventDefault();go("set",a.dataset.sub);}});
+ $("ov-gaz").onclick=()=>go("gaz");$("ov-tesla").onclick=()=>go("tesla");$("b-sync").onclick=async()=>{SYNC.msg="…";await syncPull();syncPush();};aiInit();gzInit();tzInit();promoInit();renderPromoAlert();loadGzDb().then(()=>gzHome()).catch(()=>{});
  // tirer vers le bas pour rafraîchir
  const ptr=$("ptr");let pY=null,pD=0;
  addEventListener("touchstart",e=>{pY=!document.body.classList.contains("ai-on")&&window.scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
@@ -1527,12 +1617,12 @@ async function init(){
  $("b-test").onclick=testInflux;$("b-dethc").onclick=()=>detectHC(true);$("b-tarifs").onclick=fetchTarifs;$("b-raw").onclick=rawRead;
  $("b-copy").onclick=()=>{const t=$("raw-pre").textContent;if(!t){toast("Touchez d'abord « Lire InfluxDB »");return;}copyText(t);};
  const h=(location.hash||"").slice(1);if(["home","hist","ana","eco","tesla","set","gaz"].includes(h))view=h;
- document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+view);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+ {const isEl=ELEC.includes(view);if(isEl)lastElec=view;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+view);$("elec-seg").hidden=!isEl;$("elec-seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===view||(b.dataset.v==="elec"&&isEl)));$("btn-set").classList.toggle("on",view==="set");if(view==="set")setTimeout(()=>setSub("home"),0);}
  try{const sv=JSON.parse(localStorage.getItem("teleinfo_sub")||"null");if(sv){subscribedA=sv[0];subscribedVA=sv[1];}autoType=localStorage.getItem("teleinfo_autotype")||null;}catch(e){}
  loadCache();if(RAW.h.length||RAW.d.length){recost();$("upd").textContent="Données de "+fmtAt(RAW.at)+" · mise à jour…";renderView(true);}
  updateLive();updateTempoCard();
  if(cfg().rawType==="AUTO"){const b=autoType;await detectContract(true);if(autoType!==b&&RAW.h.length){recost();renderView(true);}}
- await refreshCore();if(view==="eco")renderEco();
+ await refreshCore();syncPull();if(view==="eco")renderEco();
  setTimeout(async()=>{const last=+localStorage.getItem("teleinfo_hcdetect")||0;if(Date.now()-last>864e5){localStorage.setItem("teleinfo_hcdetect",String(Date.now()));await detectHC(false);}},5000);
  const live=f=>()=>{if(!document.hidden)f();};
  setInterval(live(updateLive),10000);

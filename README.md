@@ -12,18 +12,19 @@ Fichiers : `index.html` (l'application complète, avec Chart.js 4.4.7 intégré,
 
 La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 
-## Onglets
+## Organisation
 
 | Onglet | Contenu |
 |---|---|
-| **Accueil** | Puissance instantanée et jauge de la puissance souscrite, coût par heure « à ce rythme », couleur Tempo, aujourd'hui / hier / mois en kWh et en € (détail HC/HP), projection de fin de mois avec budget, graphe heure par heure (en kWh ou en €), puissance appelée sur 24 h, carte gaz, coût annuel estimé. |
-| **Historique** | 24 h, 7 j, 30 j, 12 mois en kWh ou en €, comparaison avec la période précédente, **coût par jour HC / HP / total** (graphique et tableau), courbe de puissance. |
-| **Comprendre** | Journée type, consommation de veille (talon), répartition de la facture, prix moyen payé, semaine type, mois par mois, dimensionnement de la puissance souscrite. |
-| **Économies** | Comparateur Base / HP-HC / Tempo calculé sur la consommation réelle, recharge de la Tesla (prise Green'Up, la nuit en HC), pistes d'économies chiffrées, gestes utiles. |
-| **Réglages** | Version, contrat, remise, plages HC, budget, connexion InfluxDB, assistant IA, diagnostic. |
-| **Gaz** (carte sur l'accueil) | Relevés manuels du compteur, prix, coût par période et par mois, estimation annuelle. |
+| **Accueil** | Vue d'ensemble : fin de mois estimée toutes énergies, puissance instantanée, Tempo, aujourd'hui et hier (avec la part d'heures creuses par rapport au seuil HP/HC), gaz sur 12 mois, temps de charge de la Tesla ce soir, graphe du jour. |
+| **Électricité** | Trois sous-onglets : **Historique** (périodes, seuil de rentabilité HP/HC, coût par jour, puissance, mois en cours, sur un an, compteur), **Comprendre** (journée et semaine types, talon, répartition, saisons, puissance souscrite), **Économies** (comparateur d'options, pistes, gestes). |
+| **Gaz** | Dernier relevé, consommation par mois avec températures et événements, statistiques et hivers comparés, prix depuis 2020, comparatif d'offres, saisie des relevés. |
+| **Tesla** | Recharge de ce soir pour les km du jour, coût annuel et autonomie récupérée par nuit. |
+| **⚙︎ Réglages** | Rubriques Électricité, Gaz, Véhicule électrique, Serveur et données, Assistant IA, À propos. |
 
-L'**assistant IA** (bouton jaune en bas à droite) répond aux questions sur les graphiques, les coûts et les tarifs. Il se configure dans Réglages, avec Google Gemini (gratuit), Groq, OpenRouter ou Ollama en local. À chaque question, un résumé des données est envoyé au service choisi.
+Les réglages sont **synchronisés dans InfluxDB** (tableau `app_settings`) et retrouvés automatiquement sur tous les appareils. Le mot de passe InfluxDB n'est jamais synchronisé, et la clé de l'assistant IA seulement si l'option est cochée.
+
+L'**assistant IA** (bouton jaune) répond aux questions sur les graphiques, les coûts et les tarifs. Il se configure dans ⚙︎ › Assistant IA (Google Gemini gratuit, Groq, OpenRouter ou Ollama).
 
 L'affichage suit le mode **clair ou sombre** de l'iPhone.
 
