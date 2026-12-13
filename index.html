@@ -128,7 +128,6 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .ai-empty{margin:auto 0 0}.ai-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:18px;padding:9px 12px;font-size:.85rem;text-align:left}
 #ai-form{display:flex;gap:8px;align-items:flex-end;padding:8px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal));border-top:1px solid var(--bd);background:var(--card)}
 #ai-in{flex:1;resize:none;font-size:16px;line-height:1.35;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:10px 14px;max-height:120px;font-family:inherit}#ai-form .btn{border-radius:50%;width:44px;padding:0;flex:none}
-@media (hover:none) and (pointer:coarse){#btn-refresh{display:none}}
 .tbl{overflow-x:auto;margin-top:10px}.tbl table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}.tbl th{font-weight:600;color:var(--mu);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
 .tbl th:first-child,.tbl td:first-child{text-align:left}.tbl tfoot td{border-bottom:0;font-weight:600}.tbl tr.cur td{color:var(--mu)}
@@ -560,7 +559,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="13-12-2026d";
+const APPV="13-12-2026e";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1482,7 +1481,9 @@ function go(v){view=v;if(v==="set")renderAbout();$("btn-set").classList.toggle("
 function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist")renderHist();else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh)fillForm();else if(view==="gaz")renderGaz();else if(view==="tesla"&&!fromRefresh)renderTesla();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
 
 /* ================= Démarrage ================= */
-async function fullRefresh(){isoAt=0;D.peak=null;evPw=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();await refreshCore();if(view==="eco")await renderEco();toast("Actualisé");}
+async function fullRefresh(){const btn=$("btn-refresh");btn.classList.add("spin");try{isoAt=0;D.peak=null;evPw=null;tzData=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();
+ const gz=loadGzDb().then(()=>{gzDbAt=Date.now();gzHome();if(view==="gaz")renderGaz();}).catch(()=>{});
+ await refreshCore();await gz;if(view==="eco")await renderEco();if(view==="tesla")await renderTesla();checkUpdate(false);toast("Actualisé");}finally{btn.classList.remove("spin");}}
 function setStatusBar(){const m=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(m)m.content=LIGHT.matches?"default":"black-translucent";}
 function renderAbout(){const a=$("about");if(!a)return;a.innerHTML=`<li><span>Version</span><span><b class="ye">${APPV}</b></span></li>
  <li><span>Adresse</span><span style="word-break:break-all">${location.origin+location.pathname}</span></li>
