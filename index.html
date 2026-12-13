@@ -361,7 +361,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
       <div class="fg"><label>Index du compteur (m³)</label><input id="gz-idx" inputmode="decimal" placeholder="ex : 12345,678"></div>
     </div>
     <button class="btn pri" id="gz-add">Enregistrer le relevé</button>
-    <div class="hint" id="gz-addhint">Relevez les chiffres noirs du compteur (les rouges sont des fractions, facultatives). Pour démarrer, saisissez l'index de votre dernière facture avec sa date, puis celui d'aujourd'hui.</div>
+    <div class="hint" id="gz-addhint">Relevez les chiffres noirs du compteur (les rouges sont des fractions, facultatives). Les relevés sont enregistrés dans InfluxDB (tableau <code>gaz_releve</code>). Pour démarrer, saisissez l'index de votre dernière facture avec sa date, puis celui d'aujourd'hui.</div>
     <div class="tbl" id="gz-list"></div>
   </div>
   <div class="card form">
@@ -384,7 +384,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint" id="gz-anhint"></div>
     <div class="hint">Le compteur mesure des m³ ; la facture les convertit en kWh avec ce coefficient (≈ 10,5 à 11,5). Offre à <b>prix fixe</b> : le prix ne bouge pas. Offre <b>indexée</b> : il change chaque mois, pensez à le mettre à jour (l'app applique le prix actuel à tout l'historique).</div>
     <div class="btns" style="margin-top:10px"><button class="btn" id="gz-exp">Copier mes données</button><button class="btn" id="gz-imp">Coller des données</button></div>
-    <div class="hint">Les relevés sont enregistrés sur cet appareil uniquement (l'icône de l'écran d'accueil et Safari ne partagent pas leurs données) : utilisez ces boutons pour les transférer.</div>
+    <div class="hint">L'historique GRDF, les relevés et les événements sont dans InfluxDB, partagés entre tous vos appareils. Les prix, l'offre et la commune restent sur cet appareil : utilisez ces boutons pour les transférer.</div>
   </div>
   <div class="card">
     <div class="ch"><div class="lbl">Prix du gaz depuis 2020</div><div class="seg mini" id="seg-ghist" style="white-space:nowrap"><button data-y="2020" class="on">7 ans</button><button data-y="2024">2 ans</button></div></div>
@@ -560,7 +560,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="13-12-2026c";
+const APPV="13-12-2026d";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1223,6 +1223,11 @@ function gzSrcTxt(){if(GZDB.err)return `<span class="rd">⚠ Lecture InfluxDB im
 async function loadGzDb(){const R1=await rawQ(`SELECT "kwh","m3","coef","index_debut","index_fin" FROM "gaz_mois" WHERE time > now() - 7300d`),R2=await rawQ(`SELECT "label" FROM "gaz_evt" WHERE time > now() - 10950d`);
  if(R1.err){GZDB={at:Date.now(),err:R1.err};if($("gz-src"))$("gz-src").innerHTML=gzSrcTxt();return GZI;}GZDB={at:Date.now(),err:null};
  const m=R1.ser[0]||{values:[]},e=R2.err?null:(R2.ser[0]||{values:[]});
+ // relevés saisis à la main : enregistrés dans InfluxDB (gaz_releve) pour être partagés entre appareils
+ const R3=await rawQ(`SELECT "index" FROM "gaz_releve" WHERE time > now() - 7300d`);
+ if(!R3.err){const dbr=(R3.ser[0]?R3.ser[0].values:[]).map(v=>({t:new Date(v[0]).getTime(),idx:+v[1]})).filter(x=>isFinite(x.idx)),have=new Set(dbr.map(x=>x.t));
+  const local=GZ.rel.filter(x=>!have.has(x.t));if(local.length){try{await influxWrite(local.map(x=>`gaz_releve index=${x.idx} ${Math.round(x.t/1000)}`));local.forEach(x=>dbr.push(x));}catch(x){}}
+  const mm=new Map(GZ.rel.map(x=>[x.t,x]));dbr.forEach(x=>mm.set(x.t,x));GZ.rel=[...mm.values()].sort((a,b)=>a.t-b.t);gzSave();GZDB.rel=dbr.length;}
  if(m)GZI=m.values.map(v=>({t:new Date(v[0]).getTime(),kwh:+v[1],m3:+v[2],coef:+v[3],i0:+v[4],i1:+v[5]})).filter(x=>x.kwh>=0).sort((a,b)=>a.t-b.t);
  if(e)GZE=e.values.filter(v=>v[1]).map(v=>({t:new Date(v[0]).getTime(),l:String(v[1])})).sort((a,b)=>a.t-b.t);
  try{localStorage.setItem("teleinfo_gazdb",JSON.stringify({m:GZI,e:GZE,at:Date.now()}));}catch(x){}if($("gz-src"))$("gz-src").innerHTML=gzSrcTxt();return GZI;}
@@ -1295,7 +1300,7 @@ function gzDiagLines(){const L=[],f=t=>new Date(t).toLocaleDateString("fr-FR"),t
   L.push("Mois manquants : "+(miss.length?miss.join(", "):"aucun"));}
  L.push("Événements (gaz_evt) : "+(GZE.length?GZE.map(e=>`${e.l} (${f(e.t)})`).join(" · "):"aucun"));
  const lr=gzLastReading();L.push("Dernier relevé : "+(lr?`${f(lr.t)} · index ${nf(lr.idx,lr.idx%1?3:0)} m³ (${lr.src})`:"aucun"));
- L.push(`Relevés saisis dans l'app (cet appareil) : ${GZ.rel.length}`);
+ L.push(`Relevés saisis (gaz_releve) : ${GZDB.rel??"?"} dans InfluxDB · ${GZ.rel.length} sur cet appareil`);
  L.push(`Contrat : ${GZ.offre||"offre non renseignée"} · ${GZ.prix?GZ.prix+" €/kWh":"prix non renseigné"} · ${GZ.abo?GZ.abo+" €/an":"abonnement non renseigné"} · coef ${GZ.coef||"auto"}${GZ.promo?" · fin "+f(GZ.promo):""}`);
  const Y=gzYear(gzCalc());L.push("Conso annuelle retenue : "+(Y?Math.round(Y.k)+" kWh ("+Y.how+")":"—"));
  L.push("Météo : "+(GZ.meteo?`${GZ.meteo.n} (${GZ.meteo.lat}, ${GZ.meteo.lon})`+(metOk()?` · ${Object.keys(MET.months).length} mois chargés le ${new Date(MET.at).toLocaleString("fr-FR")}`:" · non chargée"):"commune non renseignée"));
@@ -1396,8 +1401,10 @@ function gzInit(){$("c-gaz-home").onclick=()=>go("gaz");
  $("gz-add").onclick=()=>{const h=$("gz-addhint"),dv=$("gz-date").value,idx=gzNum($("gz-idx").value);if(!dv||!idx){h.textContent="⚠ Indiquez la date et l'index.";return;}
   const [y,m,d]=dv.split("-").map(Number),t=new Date(y,m-1,d,12).getTime(),r=[...GZ.rel].sort((a,b)=>a.t-b.t),prev=r.filter(x=>x.t<t).pop(),next=r.find(x=>x.t>t);
   if(prev&&idx<prev.idx||next&&idx>next.idx){h.textContent="⚠ Cet index n'est pas cohérent avec les relevés voisins (un compteur ne recule pas).";return;}
-  GZ.rel=GZ.rel.filter(x=>x.t!==t).concat({t,idx});gzSave();$("gz-idx").value="";h.textContent="✓ Relevé enregistré.";renderGaz();};
- $("gz-list").addEventListener("click",e=>{const b=e.target.closest(".gz-del");if(!b)return;if(!confirm("Supprimer ce relevé ?"))return;GZ.rel=GZ.rel.filter(x=>x.t!==+b.dataset.t);gzSave();renderGaz();});
+  GZ.rel=GZ.rel.filter(x=>x.t!==t).concat({t,idx});gzSave();$("gz-idx").value="";renderGaz();
+  influxWrite([`gaz_releve index=${idx} ${Math.round(t/1000)}`]).then(()=>{h.innerHTML='<span class="gn">✓ Relevé enregistré dans InfluxDB (visible sur tous vos appareils).</span>';}).catch(x=>{h.innerHTML=`<span class="rd">⚠ Relevé gardé sur cet appareil seulement : ${aiEsc(x.message)}</span>`;});};
+ $("gz-list").addEventListener("click",async e=>{const b=e.target.closest(".gz-del");if(!b)return;if(!confirm("Supprimer ce relevé ?"))return;const t=+b.dataset.t;
+  try{await influxDelete("gaz_releve",t);}catch(x){$("gz-addhint").innerHTML=`<span class="rd">⚠ ${aiEsc(x.message)}</span>`;return;}GZ.rel=GZ.rel.filter(x=>x.t!==t);gzSave();renderGaz();});
  $("gz-offre").addEventListener("change",e=>{GZ.offre=e.target.value.trim();gzSave();renderGaz();});
  $("gz-an").addEventListener("change",e=>{GZ.an=gzNum(e.target.value);gzSave();renderGaz();});
  ["gz-ra","gz-rb","gz-rk"].forEach(id=>$(id).addEventListener("change",()=>{GZ.ref={a:$("gz-ra").value,b:$("gz-rb").value,kwh:gzNum($("gz-rk").value)};gzSave();renderGaz();}));
