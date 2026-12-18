@@ -630,7 +630,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="18-12-2026a";
+const APPV="18-12-2026b";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -848,7 +848,7 @@ const totPlug={id:"tot",afterDatasetsDraw(ch){const o=ch.options.plugins.tot;if(
  for(let i=0;i<n;i++){let tot=0,top=Infinity,x=null;metas.forEach(m=>{const v=+ch.data.datasets[m.index].data[i]||0,el=m.data[i];tot+=v;if(el&&v>0){top=Math.min(top,el.y);x=el.x;}});if(x!=null&&tot>0)ctx.fillText(nf(tot,tot<10?2:tot<100?1:0),x,top-3);}
  ctx.restore();}};
 const costSplit=o=>KORDER.filter(k=>(o.c[k]||0)>0.0005).map(k=>`<b style="color:${KM[k].c}">${KM[k].s||KM[k].l}</b> ${eur(o.c[k])}`).join(" · ");
-let tUnit="k",tCmp=localStorage.getItem("teleinfo_tcmp")||"1";
+let tUnit="k",T7=null,tCmp=localStorage.getItem("teleinfo_tcmp")||"1";
 /* ================= Vue Accueil ================= */
 function monthBounds(t=Date.now()){const a=new Date(t);a.setDate(1);a.setHours(0,0,0,0);const b=new Date(a);b.setMonth(b.getMonth()+1);return[a.getTime(),b.getTime()];}
 function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
@@ -877,15 +877,20 @@ function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  D.h.forEach(b=>{const h=new Date(b.t).getHours();if(b.t>=t0){const o=td[h];o.k+=b.k;o.cost+=b.cost;for(const z in b.s){o.s[z]=(o.s[z]||0)+b.s[z];o.c[z]=(o.c[z]||0)+b.c[z];}}else if(b.t>=y0)yd[h]+=tUnit==="e"?b.cost:b.k;});
  const sets=stackSets(td,tUnit),fg=a=>LIGHT.matches?`rgba(17,21,27,${a})`:`rgba(232,236,241,${a})`;
  $("seg-tcmp").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.c===tCmp));
- if(tCmp==="7"){// 7 jours glissants : une courbe fine par jour (J-1 à J-7) + la moyenne en gras
-  const PAL=["#a78bfa","#f472b6","#fb923c","#facc15","#4ade80","#38bdf8","#94a3b8"],days=[];
-  for(let d=1;d<=7;d++){const a=addDays(t0,-d),b=addDays(t0,-d+1),v=Array(24).fill(0);let any=false;D.h.forEach(x=>{if(x.t>=a&&x.t<b){v[new Date(x.t).getHours()]+=tUnit==="e"?x.cost:x.k;any=true;}});if(any)days.push({a,v});}
-  days.forEach((o,i)=>sets.push({type:"line",label:WD[new Date(o.a).getDay()].replace(".","")+" "+new Date(o.a).getDate(),data:o.v,borderColor:PAL[i]+"99",borderWidth:1.2,pointRadius:0,tension:.3,stack:"l"+i,order:-1}));
-  if(days.length)sets.push({type:"line",label:"Moyenne 7 j",data:Array.from({length:24},(_,h)=>days.reduce((n,o)=>n+o.v[h],0)/days.length),borderColor:fg(.95),borderWidth:2.5,borderDash:[5,3],pointRadius:0,tension:.3,stack:"m",order:-2});
-  $("today-hint").textContent="Touchez une barre pour le détail. Courbes fines = chacun des 7 derniers jours, pointillés gras = leur moyenne.";}
- else{sets.push({type:"line",label:"Hier",data:yd,borderColor:fg(.5),borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});$("today-hint").textContent="Touchez une barre pour le détail. Pointillés = même heure hier.";}
+ if(tCmp==="7"){// 7 jours glissants : zone grisée = du jour le plus bas au plus haut, pointillés = moyenne
+  const days=[];for(let d=1;d<=7;d++){const a=addDays(t0,-d),b=addDays(t0,-d+1),v=Array(24).fill(0);let any=false;D.h.forEach(x=>{if(x.t>=a&&x.t<b){v[new Date(x.t).getHours()]+=tUnit==="e"?x.cost:x.k;any=true;}});if(any)days.push(v);}
+  if(days.length){const H=[...Array(24).keys()],lo=H.map(h=>Math.min(...days.map(v=>v[h]))),hi=H.map(h=>Math.max(...days.map(v=>v[h])));
+   T7={lo,hi,n:days.length};
+   sets.push({type:"line",label:"_lo",data:lo,borderWidth:0,pointRadius:0,pointHoverRadius:0,tension:.35,stack:"lo",fill:false,order:-1});
+   sets.push({type:"line",label:"_hi",data:hi,borderWidth:0,pointRadius:0,pointHoverRadius:0,tension:.35,stack:"hi",fill:"-1",backgroundColor:fg(.13),order:-1});
+   sets.push({type:"line",label:"Moyenne 7 j",data:H.map(h=>days.reduce((n,v)=>n+v[h],0)/days.length),borderColor:fg(.9),borderWidth:2.2,borderDash:[5,3],pointRadius:0,tension:.35,stack:"m",order:-2});}
+  $("today-hint").innerHTML=`Barres = aujourd'hui · <b>pointillés</b> = moyenne des 7 derniers jours · <b>zone grisée</b> = du jour le plus bas au plus haut à cette heure.`;}
+ else{T7=null;sets.push({type:"line",label:"Hier",data:yd,borderColor:fg(.5),borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});$("today-hint").textContent="Touchez une barre pour le détail. Pointillés = même heure hier.";}
  $("lg-today").innerHTML=legendHTML(td);
- mk("c-today",{type:"bar",data:{labels:[...Array(24).keys()].map(h=>h+"h"),datasets:sets},options:barOpts(tUnit,{cb:{title:i=>i.length?i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h":""}})});}
+ const oT=barOpts(tUnit,{cb:{title:i=>i.length?i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h":"",
+  label:i=>i.dataset.label==="Moyenne 7 j"&&T7?[` Moyenne 7 j : ${fmtV(i.parsed.y,tUnit)}`,` (de ${fmtV(T7.lo[i.dataIndex],tUnit)} à ${fmtV(T7.hi[i.dataIndex],tUnit)})`]:` ${i.dataset.label} : ${fmtV(i.parsed.y,tUnit)}`}});
+ oT.plugins.tooltip.filter=i=>i.dataset.label[0]!=="_"&&(i.parsed.y>0.004||i.dataset.type==="line");
+ mk("c-today",{type:"bar",data:{labels:[...Array(24).keys()].map(h=>h+"h"),datasets:sets},options:oT});}
 
 /* ----- Seuil de rentabilité HP/HC vs Base ----- */
 // part minimale de kWh en heures creuses pour que l'option HP/HC coûte moins cher que la Base (abonnements égaux)
