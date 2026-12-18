@@ -164,7 +164,8 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .settt{flex:1;min-width:0}.settt b{display:block;font-size:.98rem}.settt>span{display:block;font-size:.78rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setch{color:var(--mu);font-size:1.3rem;opacity:.6}.setbadge{background:var(--or);color:#111;font-size:.66rem;font-weight:800;border-radius:10px;padding:2px 7px;white-space:nowrap}
 .setback{color:var(--bl);font-size:.95rem;margin:0 0 6px;padding:4px 0}.h1set{font-size:1.5rem;font-weight:700;margin:2px 4px 12px}
-#elec-seg{margin-bottom:12px}.go-set{cursor:pointer;text-decoration:underline}
+#elec-seg{margin-bottom:12px;position:sticky;top:var(--toph,60px);z-index:15;box-shadow:0 -12px 0 var(--bg),0 6px 12px -6px rgba(0,0,0,.35)}
+#seg-range{position:sticky;top:calc(var(--toph,60px) + var(--esh,46px) + 8px);z-index:14;box-shadow:0 -8px 0 var(--bg),0 6px 12px -6px rgba(0,0,0,.35)}.go-set{cursor:pointer;text-decoration:underline}
 #ov-month .big{line-height:1.15}
 .inp-ro{background:var(--card2)!important}
 </style>
@@ -198,9 +199,9 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
   <div class="card">
     <div class="ch"><div class="lbl">Aujourd'hui, heure par heure</div><div class="lg" id="lg-today"></div></div>
-    <div class="seg mini" id="seg-tunit" style="margin:0 0 8px"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin:0 0 8px"><div class="seg mini" id="seg-tunit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div><div class="seg mini" id="seg-tcmp" style="white-space:nowrap"><button data-c="1">vs hier</button><button data-c="7">vs 7 jours</button></div></div>
     <div class="cc"><canvas id="c-today"></canvas></div>
-    <div class="hint" style="margin-top:8px">Touchez une barre pour le détail. Pointillés = même heure hier.</div>
+    <div class="hint" id="today-hint" style="margin-top:8px">Touchez une barre pour le détail.</div>
   </div>
 
   <div class="tiles">
@@ -224,13 +225,9 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 <section class="view" id="v-hist" hidden>
   <div class="seg" id="seg-range"></div>
 
-  <div class="card">
-    <div class="ch"><div class="lbl" id="hc-title">Consommation</div><div class="seg mini" id="seg-unit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
-    <div class="cc tall"><canvas id="c-hist"></canvas></div>
-  </div>
-
   <div class="card" id="card-dcost">
-    <div class="ch"><div class="lbl" id="dc-title">Coût par jour</div><div class="xs mu" id="dc-avg"></div></div>
+    <div class="ch"><div class="lbl" id="dc-title">Consommation par jour</div><div class="seg mini" id="seg-unit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
+    <div class="xs mu" id="dc-avg" style="margin:-4px 0 6px"></div>
     <div class="lg" id="lg-dcost" style="margin-bottom:6px"></div>
     <div class="cc"><canvas id="c-dcost"></canvas></div>
     <div class="tbl" id="dc-tbl"></div>
@@ -633,7 +630,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="14-12-2026c";
+const APPV="18-12-2026a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -851,7 +848,7 @@ const totPlug={id:"tot",afterDatasetsDraw(ch){const o=ch.options.plugins.tot;if(
  for(let i=0;i<n;i++){let tot=0,top=Infinity,x=null;metas.forEach(m=>{const v=+ch.data.datasets[m.index].data[i]||0,el=m.data[i];tot+=v;if(el&&v>0){top=Math.min(top,el.y);x=el.x;}});if(x!=null&&tot>0)ctx.fillText(nf(tot,tot<10?2:tot<100?1:0),x,top-3);}
  ctx.restore();}};
 const costSplit=o=>KORDER.filter(k=>(o.c[k]||0)>0.0005).map(k=>`<b style="color:${KM[k].c}">${KM[k].s||KM[k].l}</b> ${eur(o.c[k])}`).join(" · ");
-let tUnit="k";
+let tUnit="k",tCmp=localStorage.getItem("teleinfo_tcmp")||"1";
 /* ================= Vue Accueil ================= */
 function monthBounds(t=Date.now()){const a=new Date(t);a.setDate(1);a.setHours(0,0,0,0);const b=new Date(a);b.setMonth(b.getMonth()+1);return[a.getTime(),b.getTime()];}
 function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
@@ -878,7 +875,15 @@ function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  // graphe du jour
  const td=Array.from({length:24},()=>({k:0,cost:0,s:{},c:{}})),yd=Array(24).fill(0);
  D.h.forEach(b=>{const h=new Date(b.t).getHours();if(b.t>=t0){const o=td[h];o.k+=b.k;o.cost+=b.cost;for(const z in b.s){o.s[z]=(o.s[z]||0)+b.s[z];o.c[z]=(o.c[z]||0)+b.c[z];}}else if(b.t>=y0)yd[h]+=tUnit==="e"?b.cost:b.k;});
- const sets=stackSets(td,tUnit);sets.push({type:"line",label:"Hier",data:yd,borderColor:LIGHT.matches?"rgba(17,21,27,.4)":"rgba(232,236,241,.5)",borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});
+ const sets=stackSets(td,tUnit),fg=a=>LIGHT.matches?`rgba(17,21,27,${a})`:`rgba(232,236,241,${a})`;
+ $("seg-tcmp").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.c===tCmp));
+ if(tCmp==="7"){// 7 jours glissants : une courbe fine par jour (J-1 à J-7) + la moyenne en gras
+  const PAL=["#a78bfa","#f472b6","#fb923c","#facc15","#4ade80","#38bdf8","#94a3b8"],days=[];
+  for(let d=1;d<=7;d++){const a=addDays(t0,-d),b=addDays(t0,-d+1),v=Array(24).fill(0);let any=false;D.h.forEach(x=>{if(x.t>=a&&x.t<b){v[new Date(x.t).getHours()]+=tUnit==="e"?x.cost:x.k;any=true;}});if(any)days.push({a,v});}
+  days.forEach((o,i)=>sets.push({type:"line",label:WD[new Date(o.a).getDay()].replace(".","")+" "+new Date(o.a).getDate(),data:o.v,borderColor:PAL[i]+"99",borderWidth:1.2,pointRadius:0,tension:.3,stack:"l"+i,order:-1}));
+  if(days.length)sets.push({type:"line",label:"Moyenne 7 j",data:Array.from({length:24},(_,h)=>days.reduce((n,o)=>n+o.v[h],0)/days.length),borderColor:fg(.95),borderWidth:2.5,borderDash:[5,3],pointRadius:0,tension:.3,stack:"m",order:-2});
+  $("today-hint").textContent="Touchez une barre pour le détail. Courbes fines = chacun des 7 derniers jours, pointillés gras = leur moyenne.";}
+ else{sets.push({type:"line",label:"Hier",data:yd,borderColor:fg(.5),borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});$("today-hint").textContent="Touchez une barre pour le détail. Pointillés = même heure hier.";}
  $("lg-today").innerHTML=legendHTML(td);
  mk("c-today",{type:"bar",data:{labels:[...Array(24).keys()].map(h=>h+"h"),datasets:sets},options:barOpts(tUnit,{cb:{title:i=>i.length?i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h":""}})});}
 
@@ -895,6 +900,10 @@ function hcSplitHtml(o,days){const c=cfg(),G=hcGain(o,c);if(!G)return splitBar(o
  return base+`<div style="margin-top:10px;font-size:.86rem">HP/HC vs Base : ${f(ya)}${ev?` <span class="mu">· avec la Tesla ≈ ${(ya+evg>=0?"−":"+")+eur(Math.abs(ya+evg),0)}/an</span>`:""}</div>`;}
 const hcChip=o=>{const G=hcGain(o,cfg());return G?` · <span class="hcchip ${G.share>=G.S.s?"gn":"rd"}">HC ${Math.round(G.share*100)} % ${G.share>=G.S.s?"✓":"✗"}</span>`:"";};
 /* ================= Navigation : onglets, sous-onglets Électricité, rubriques des Réglages ================= */
+// hauteur de la barre du haut et des onglets Électricité, pour les garder visibles en défilant
+function stickyVars(){const t=document.querySelector(".top"),e=$("elec-seg"),r=document.documentElement.style;if(t)r.setProperty("--toph",t.offsetHeight+"px");if(e&&e.offsetHeight)r.setProperty("--esh",e.offsetHeight+"px");}
+if(window.ResizeObserver){const ro=new ResizeObserver(stickyVars);document.addEventListener("DOMContentLoaded",()=>{[document.querySelector(".top"),$("elec-seg")].forEach(x=>x&&ro.observe(x));stickyVars();});}
+window.addEventListener("resize",stickyVars);
 const ELEC=["hist","ana","eco"];let lastElec=localStorage.getItem("teleinfo_elecsub")||"hist",setCur="home";
 function setSub(n){setCur=n;document.querySelectorAll(".setsub").forEach(x=>x.hidden=x.id!=="set-"+n);window.scrollTo(0,0);
  try{if(n==="home")renderSetHome();else if(n==="gaz"){renderGaz();gzMeteoUi();}else if(n==="ev")renderTesla();else if(n==="about")renderAbout();else if(n==="srv")renderSyncSt();else if(n==="elec")trvBox();}catch(e){window.showErr&&window.showErr("Réglages : "+e.message);}}
@@ -956,29 +965,33 @@ async function renderHist0(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<butt
  $("hs-k").textContent=kwh(A.k,A.k<100?1:0);$("hs-e").textContent=eur(A.cost);$("hs-avg").textContent=kwh(A.k/days,1)+" · "+eur(A.cost/days);
  if(hRange!=="12m"){const P=agg(histBins(hRange,1));$("hs-prev").innerHTML=P.k?delta(A.k,P.k,""):"<span class='mu xs'>pas de données</span>";}else $("hs-prev").innerHTML="<span class='mu xs'>—</span>";
  $("hs-split").innerHTML=hcSplitHtml(A,days);
- $("hc-title").textContent=u==="e"?"Coût (€)":"Consommation (kWh)";
- const lab=b=>hRange==="24h"?p2(new Date(b.t).getHours())+"h":hRange==="7j"?fmtD(b.t)+" "+p2(new Date(b.t).getHours())+"h":hRange==="30j"?fmtD(b.t):MO[new Date(b.t).getMonth()]+" "+String(new Date(b.t).getFullYear()).slice(2);
- const o=barOpts(u);if(hRange==="7j"){o.scales.x.ticks.callback=function(v,i){const t=bins[i]&&bins[i].t;if(!t||new Date(t).getHours()!==0)return "";const d=new Date(t);return WD[d.getDay()].replace(".","")+" "+d.getDate();};o.scales.x.ticks.autoSkip=false;o.scales.x.ticks.maxTicksLimit=undefined;}
- mk("c-hist",{type:"bar",data:{labels:bins.map(lab),datasets:stackSets(bins,u)},options:o});
  renderDayCost();
  const pc=$("card-power");if(hRange==="24h"||hRange==="7j"){pc.hidden=false;await renderPower(hRange==="24h"?"24h":"7d",hRange==="24h"?"5m":"30m");}else pc.hidden=true;}
-function renderDayCost(){const c=cfg(),t0=startOfDay(),m=hRange==="12m";
- let bins=m?histBins("12m"):D.d.filter(b=>b.t>=addDays(t0,-(hRange==="30j"?29:6)));bins=bins.filter(b=>b.k>0);
- $("dc-title").textContent=m?"Coût par mois":"Coût par jour";if(!bins.length){$("dc-tbl").innerHTML="";$("dc-avg").textContent="";return;}
- const keys=KORDER.filter(k=>bins.some(b=>(b.c[k]||0)>0)),lab=b=>m?MO[new Date(b.t).getMonth()]:fmtD(b.t);
- const o=barOpts("e");o.scales.y.grace="12%";o.plugins.tot={on:true,max:m?12:10};
- if(!m&&bins.length>10){o.scales.x.ticks.maxTicksLimit=6;}
+function renderDayCost(){const c=cfg(),t0=startOfDay(),m=hRange==="12m",hh=hRange==="24h",u=hUnit,E=u==="e";
+ let bins=hh?histBins("24h"):m?histBins("12m"):D.d.filter(b=>b.t>=addDays(t0,-(hRange==="30j"?29:6)));bins=bins.filter(b=>b.k>0);
+ $("dc-title").textContent=(E?"Coût":"Consommation")+" par "+(hh?"heure":m?"mois":"jour");
+ if(!bins.length){$("dc-tbl").innerHTML="";$("dc-avg").textContent="";if(charts["c-dcost"]){charts["c-dcost"].destroy();delete charts["c-dcost"];}return;}
+ const V=(o,k)=>(E?o.c:o.s)[k]||0,T=o=>E?o.cost:o.k;
+ const keys=KORDER.filter(k=>bins.some(b=>V(b,k)>0)),lab=b=>hh?p2(new Date(b.t).getHours())+"h":m?MO[new Date(b.t).getMonth()]:fmtD(b.t);
+ const o=barOpts(u);o.scales.y.grace="12%";o.plugins.tot={on:true,max:m?12:10};
+ if(bins.length>10){o.scales.x.ticks.maxTicksLimit=hh?8:6;}
  $("lg-dcost").innerHTML=legendHTML(bins);
- mk("c-dcost",{type:"bar",data:{labels:bins.map(lab),datasets:stackSets(bins,"e")},options:o,plugins:[totPlug]});
- const A=agg(bins),nd=m?Math.max(1,bins.reduce((n,b)=>n+b.n,0)):bins.filter(b=>b.t<t0).length||1,full=m?A:agg(bins.filter(b=>b.t<t0));
- $("dc-avg").textContent="moy. "+eur(full.cost/nd)+" / jour";
- const dl=b=>m?MO[new Date(b.t).getMonth()]+" "+String(new Date(b.t).getFullYear()).slice(2):(b.t===t0?"Auj.":fmtD(b.t));
- const cell=v=>v>0.0005?nf(v,2):"–";
- $("dc-tbl").innerHTML=`<table><thead><tr><th>${m?"Mois":"Jour"}</th>${keys.map(k=>`<th style="color:${KM[k].c}">${KM[k].s||KM[k].l}</th>`).join("")}<th>Total</th></tr></thead><tbody>`+
-  [...bins].reverse().map(b=>`<tr${!m&&b.t===t0?' class="cur"':""}><td>${dl(b)}</td>${keys.map(k=>`<td>${cell(b.c[k])}</td>`).join("")}<td><b>${nf(b.cost,2)}</b></td></tr>`).join("")+
-  `</tbody><tfoot><tr><td>Total</td>${keys.map(k=>`<td>${cell(A.c[k])}</td>`).join("")}<td>${nf(A.cost,2)}</td></tr>`+
-  (m?"":`<tr><td>Moy./jour</td>${keys.map(k=>`<td>${cell((full.c[k]||0)/nd)}</td>`).join("")}<td>${nf(full.cost/nd,2)}</td></tr>`)+`</tfoot></table>`;
- const ab=aboFor(c);$("dc-hint").innerHTML=`Montants en € TTC${c.remise?", remise incluse":""}, hors abonnement${ab?` (+ ${eur(ab*12/365)} par jour, soit ${eur(ab)} par mois)`:""}.${!m?" La ligne « Auj. » est la journée en cours.":""}`;}
+ mk("c-dcost",{type:"bar",data:{labels:bins.map(lab),datasets:stackSets(bins,u)},options:o,plugins:[totPlug]});
+ const A=agg(bins),nd=hh?1:m?Math.max(1,bins.reduce((n,b)=>n+b.n,0)):bins.filter(b=>b.t<t0).length||1,full=hh||m?A:agg(bins.filter(b=>b.t<t0));
+ const fv=v=>E?eur(v):kwh(v,v<10?2:1);
+ $("dc-avg").textContent=hh?"total "+fv(T(A))+" sur 24 h":"moy. "+fv(T(full)/nd)+" / jour";
+ // part des heures creuses (en kWh) et seuil de rentabilité HP/HC
+ const hcK=Object.keys(KM).filter(k=>/hc$/i.test(k)),hpK=Object.keys(KM).filter(k=>/hp$/i.test(k)),S=hcSeuil(c);
+ const share=o=>{const a=hcK.reduce((n,k)=>n+(o.s[k]||0),0),b=hpK.reduce((n,k)=>n+(o.s[k]||0),0);return a+b>0?a/(a+b):null;};
+ const hasHC=bins.some(b=>share(b)!=null),hcCell=o=>{const v=share(o);if(v==null)return "–";const cl=S?(v>=S.s?"gn":"rd"):"";return `<span class="${cl}">${Math.round(v*100)} %</span>`;};
+ const dl=b=>hh?p2(new Date(b.t).getHours())+"h":m?MO[new Date(b.t).getMonth()]+" "+String(new Date(b.t).getFullYear()).slice(2):(b.t===t0?"Auj.":fmtD(b.t));
+ const cell=v=>E?(v>0.0005?nf(v,2):"–"):(v>0.0005?nf(v,m?0:2):"–"),tot=v=>E?nf(v,2):nf(v,m?0:2);
+ $("dc-tbl").innerHTML=`<table><thead><tr><th>${hh?"Heure":m?"Mois":"Jour"}</th>${keys.map(k=>`<th style="color:${KM[k].c}">${KM[k].s||KM[k].l}</th>`).join("")}<th>Total${E?" €":" kWh"}</th>${hasHC?"<th>% HC</th>":""}</tr></thead><tbody>`+
+  [...bins].reverse().map(b=>`<tr${!m&&!hh&&b.t===t0?' class="cur"':""}><td>${dl(b)}</td>${keys.map(k=>`<td>${cell(V(b,k))}</td>`).join("")}<td><b>${tot(T(b))}</b></td>${hasHC?`<td>${hh?"":hcCell(b)}</td>`:""}</tr>`).join("")+
+  `</tbody><tfoot><tr><td>Total</td>${keys.map(k=>`<td>${cell(V(A,k))}</td>`).join("")}<td>${tot(T(A))}</td>${hasHC?`<td>${hcCell(A)}</td>`:""}</tr>`+
+  (m||hh?"":`<tr><td>Moy./jour</td>${keys.map(k=>`<td>${cell(V(full,k)/nd)}</td>`).join("")}<td>${tot(T(full)/nd)}</td>${hasHC?`<td>${hcCell(full)}</td>`:""}</tr>`)+`</tfoot></table>`;
+ const ab=aboFor(c);$("dc-hint").innerHTML=(E?`Montants en € TTC${c.remise?", remise incluse":""}, hors abonnement${ab?` (+ ${eur(ab*12/365)} par jour, soit ${eur(ab)} par mois)`:""}.`:"Énergie en kWh relevée par le compteur.")+
+  (hasHC?` % HC = part des kWh consommés en heures creuses${S?` ; en vert au-dessus du seuil de rentabilité (${nf(S.s*100,1)} %)`:""}.`:"")+(!m&&!hh?" La ligne « Auj. » est la journée en cours.":"");}
 async function renderPower(span,bin,cid="c-power",mid="pw-max"){const r=await q(`SELECT mean("TIC_PAPP") FROM "${M()}" WHERE time > now() - ${span} GROUP BY time(${bin}) fill(none)`);
  const pts=r?r.values.filter(v=>v[1]!=null).map(v=>({x:new Date(v[0]).getTime(),y:v[1]})):[];const max=Date.now(),min=max-(span==="24h"?864e5:6048e5),sub=subscribedVA||6000;
  const pk=pts.reduce((a,p)=>p.y>a.y?p:a,{y:0});$(mid).textContent=pk.y?"pic "+Math.round(pk.y).toLocaleString("fr-FR")+" VA · "+fmtDT(pk.x):"";
@@ -1677,6 +1690,7 @@ async function init(){
  $("tabbar").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
  $("seg-range").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hRange=b.dataset.r;localStorage.setItem("teleinfo_hrange",hRange);renderHist();});
  $("seg-tunit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tUnit=b.dataset.u;$("seg-tunit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderHome();});
+ $("seg-tcmp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tCmp=b.dataset.c;try{localStorage.setItem("teleinfo_tcmp",tCmp);}catch(_){}renderHome();});
  $("seg-unit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hUnit=b.dataset.u;$("seg-unit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderHist();});
  $("seg-sim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;simDays=+b.dataset.d;localStorage.setItem("teleinfo_simdays",simDays);renderEco();});
  $("hcv-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hd)hcvDays=+b.dataset.hd;if(b.dataset.hs)hcvStep=+b.dataset.hs;updateHcv();});
