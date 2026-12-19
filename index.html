@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)"><meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -50,6 +50,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .sd{width:7px;height:7px;border-radius:50%;background:var(--mu);display:inline-block}.sd.ok{background:var(--gn)}.sd.ko{background:var(--rd)}
 .ib{width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;border:1px solid var(--bd)}
 .ib svg{width:20px;height:20px}.ib.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+html{touch-action:manipulation}
 main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(140px + var(--sab)) calc(12px + var(--sal))}
 .view{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px}
@@ -658,8 +659,12 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 <div id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="#f5b70a" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v14M6 12l6 6 6-6"/></svg></div>
 
 <script>
+// pas de zoom (pincement ni double-tap) : Safari iOS ignore user-scalable=no, on bloque aussi les gestes
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
+
 "use strict";
-const APPV="19-12-2026a";
+const APPV="19-12-2026b";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
