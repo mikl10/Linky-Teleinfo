@@ -101,6 +101,8 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(140
 .hint{font-size:.78rem;color:var(--mu);line-height:1.4}
 details.card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:650}
 details.card>summary::-webkit-details-marker{display:none}
+.tuto{font-size:.86rem;line-height:1.5}.tuto p{margin:0 0 8px}.tuto h4{font-size:.9rem;margin:14px 0 6px}.tuto ol{margin:0 0 8px;padding-left:20px}.tuto li{margin-bottom:4px}
+.tuto code{font-size:.8rem;background:var(--card2);padding:1px 5px;border-radius:5px;white-space:nowrap}.ftab{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.8rem}.ftab td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}.ftab td:first-child{white-space:nowrap;padding-right:10px}
 details.card>summary::after{content:"›";font-size:1.4rem;color:var(--mu);transform:rotate(90deg);transition:transform .2s}
 details.card[open]>summary::after{transform:rotate(-90deg)}
 details.card[open]>summary{margin-bottom:12px}
@@ -568,6 +570,33 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <button class="btn pri" id="b-test">Tester la connexion</button>
     <div class="hint" id="influx-hint">La page interroge InfluxDB directement depuis le téléphone : il faut être sur le même réseau (ou VPN). Page ouverte en https : InfluxDB est joint en https sur le port 8443 (proxy inversé du NAS).</div>
   </div>
+  <details class="card" id="d-cert">
+    <summary>🔒 Connexion https : installer le certificat</summary>
+    <div class="tuto">
+      <p><b>Pourquoi c'est obligatoire</b> : la page est hébergée sur GitHub, en <b>https</b>. Safari interdit à une page https de lire des données en http simple : InfluxDB doit donc être joint en https, sur le <b>port 8443</b> du NAS (<code>https://192.168.10.10:8443</code>).</p>
+      <p>Le certificat du NAS est signé par votre propre autorité <b>« Linky maison CA »</b>. Chaque appareil (iPhone, iPad, Mac) doit l'installer <b>une fois</b>, sinon la connexion échoue avec « Load failed ».</p>
+      <h4>1. Récupérer le bon fichier sur le NAS</h4>
+      <ol><li>Dans Safari, ouvrez DSM (<code>http://192.168.10.10:5000</code>) puis <b>File Station</b>.</li>
+      <li>Ouvrez le dossier du certificat, celui qui contient <code>cert.pem</code>, <code>chain.pem</code> et <code>privkey.pem</code>.</li>
+      <li>Téléchargez <b>uniquement <code>chain.pem</code></b> (appui long › Télécharger).</li></ol>
+      <table class="ftab"><tr><td><code>chain.pem</code></td><td class="gn">✓ à installer : c'est l'autorité « Linky maison CA »</td></tr>
+      <tr><td><code>cert.pem</code></td><td class="mu">✗ inutile (certificat du NAS)</td></tr>
+      <tr><td><code>privkey.pem</code></td><td class="rd">⛔ clé privée du NAS : ne jamais la télécharger ni l'envoyer</td></tr></table>
+      <p class="xs mu">Si vous avez encore <code>ca.crt</code> (dossier <code>certs-linky</code>), c'est le même certificat que <code>chain.pem</code>. Ne prenez jamais <code>ca.key</code>.</p>
+      <ol start="4"><li>Dans l'app <b>Fichiers</b> › Téléchargements, renommez <code>chain.pem</code> en <b><code>chain.crt</code></b> (appui long › Renommer), puis touchez-le : « Profil téléchargé ».</li></ol>
+      <p class="xs mu">Depuis un Mac, vous pouvez aussi l'envoyer à l'iPhone ou l'iPad par AirDrop.</p>
+      <h4>2. Installer le profil</h4>
+      <ol><li>Réglages › <b>Général</b> › <b>VPN et gestion de l'appareil</b>.</li>
+      <li>Touchez le profil <b>Linky maison CA</b> › <b>Installer</b>, entrez le code de l'appareil, puis <b>Installer</b> encore.</li></ol>
+      <p class="xs mu">Si le profil porte un autre nom (par exemple 192.168.10.10), ce n'est pas le bon fichier : supprimez-le.</p>
+      <h4>3. Activer la confiance (indispensable)</h4>
+      <ol><li>Réglages › <b>Général</b> › <b>Informations</b> › tout en bas : <b>Réglages des certificats</b>.</li>
+      <li>Activez l'interrupteur <b>Linky maison CA</b> › <b>Continuer</b>.</li></ol>
+      <h4>4. Vérifier</h4>
+      <p>Revenez ici et touchez <b>Tester la connexion</b>. Vos réglages (contrat, gaz, voiture…) sont ensuite récupérés automatiquement depuis la base, sauf le mot de passe InfluxDB.</p>
+      <p class="xs mu">Sur Mac : double-cliquez sur le fichier › Trousseau d'accès › ouvrez « Linky maison CA » › Se fier › <b>Toujours approuver</b>.</p>
+    </div>
+  </details>
   <div class="card">
     <div class="h2">Synchronisation des réglages</div>
     <div class="hint">Vos réglages (électricité, gaz, véhicule, assistant) sont enregistrés dans InfluxDB (tableau <code>app_settings</code>) et retrouvés automatiquement sur tous vos appareils.</div>
@@ -630,7 +659,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <script>
 "use strict";
-const APPV="18-12-2026c";
+const APPV="19-12-2026a";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1146,7 +1175,7 @@ async function renderEV(R){const out=$("ev-out"),c=cfg(),ev=evCalc(c);if(!ev){ou
 
 /* ================= Réglages : outils ================= */
 async function testInflux(){const h=$("influx-hint"),s=ix();h.textContent="Test de "+s.url+" / "+s.db+" …";fieldSet=null;
- const r=await rawQ("SHOW MEASUREMENTS",8000);if(r.err){h.innerHTML=`<span class="rd">Échec : ${r.err}</span><br>Vérifiez l'IP, le port, les identifiants, le réseau (Wi-Fi/VPN) et que CORS est autorisé sur InfluxDB.`;return;}
+ const r=await rawQ("SHOW MEASUREMENTS",8000);if(r.err){h.innerHTML=`<span class="rd">Échec : ${r.err}</span><br>Vérifiez l'IP, le port, les identifiants, le réseau (Wi-Fi/VPN) et que CORS est autorisé sur InfluxDB.`+(location.protocol==="https:"&&/load failed|failed to fetch|networkerror/i.test(r.err)?`<br><b>Sur un nouvel appareil, c'est presque toujours le certificat</b> : suivez « 🔒 Connexion https » ci-dessous.`:"");if(location.protocol==="https:")$("d-cert").open=true;return;}
  const ms=r.ser[0]?r.ser[0].values.map(v=>v[0]):[];const fs=await fields();const ef=FIELDS.filter(([f])=>fs.has(f)).map(([f])=>f);
  h.innerHTML=`<span class="gn">✓ Connecté</span> · measurements : ${ms.join(", ")||"aucune"}<br>Index trouvés : ${ef.join(", ")||"<span class='rd'>aucun (TIC_BASE, TIC_HCHC…)</span>"}`;lastOk=Date.now();lastNetErr=null;netStatus();refreshCore();updateLive();}
 async function detectContract(force){if(!force&&Date.now()-autoAt<3e5)return autoType;const m=M();
