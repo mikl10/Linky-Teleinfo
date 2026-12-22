@@ -16,7 +16,7 @@ La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 
 | Onglet | Contenu |
 |---|---|
-| **Accueil** | Coût du jour comparé à l'habitude (moyenne 7 jours) ou à hier, puissance en direct et prochaines heures creuses, fin de mois estimée (électricité + gaz), hier, recharge du soir, gaz sur 12 mois, couleur Tempo. |
+| **Accueil** | Coût du jour toutes énergies (électricité mesurée, gaz estimé), électricité comparée à l'habitude (moyenne 7 jours) ou à hier, puissance en direct et prochaines heures creuses, fin de mois estimée (électricité + gaz), hier, recharge du soir, gaz sur 12 mois, couleur Tempo. |
 | **Électricité** | Une page (24 h, 7 jours, 30 jours, 12 mois) : total, comparaison, graphique, part d'heures creuses et seuil de rentabilité ; détail, puissance, mois et année, compteur à déplier. Puis **Habitudes et veille** (journée et semaine types, talon, saisons, puissance souscrite) et **Tarifs et économies** (comparateur d'options, pistes, gestes). |
 | **Gaz** | 12 derniers mois comparés à l'année précédente (€ ou kWh), dernier relevé et saisie, mensualités (prochain prélèvement, estimation de la facture annuelle), prix du kWh face au prix repère. À déplier : comparatif d'offres, tous les mois avec températures et événements, année par année, prix depuis 2020, relevés et statistiques. |
 | **Tesla** | Recharge de ce soir (créneau, coût, abonnement suffisant ou non), trajets sur 7 jours, 30 jours ou 12 mois. À déplier : détail de la recharge, coût annuel, autonomie par nuit, meilleure option, puissance souscrite. |

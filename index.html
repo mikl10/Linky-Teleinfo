@@ -164,7 +164,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .tz-stats{display:flex;justify-content:space-around;gap:6px;margin-top:6px;text-align:center}.tz-stats div{flex:1}.tz-stats b{display:block;font-size:1.15rem}
 .tz-hero{text-align:left;padding:10px 16px}.tz-top{display:flex;align-items:center;gap:8px}.tz-top>div{flex:1;min-width:0}.tz-top .tz-car{width:54%;max-width:260px;margin:0 -6px 0 0;flex:none}.tz-hero .tz-name{font-size:1.3rem;letter-spacing:0}.tz-hero .tz-stats{margin:4px 0 6px}
 .frow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;font-size:.94rem}.frow input{width:92px;text-align:center;font-weight:700;font-size:16px;background:var(--card2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 8px}
-.hero.t{font-size:2.2rem}#gz-addhint:empty{display:none}.tz-big{font-size:2.4rem;font-weight:700;line-height:1.1}
+.hero.t{font-size:2.2rem}#v-home .hero{font-size:2.55rem}#gz-addhint:empty{display:none}.tz-big{font-size:2.4rem;font-weight:700;line-height:1.1}
 
 #btn-set.on{color:var(--ye);border-color:var(--ye)}
 .gz-big{font-size:1.9rem;font-weight:700;line-height:1.1}
@@ -214,13 +214,15 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <div class="card">
     <div class="ch"><span class="cap">Aujourd'hui</span><div class="seg mini" id="seg-tunit"><button data-u="e">€</button><button data-u="k">kWh</button></div></div>
     <div class="hero"><span id="h-big">--</span> <small id="h-sub"></small></div>
-    <div class="say" id="h-say"></div>
+    <div id="h-mix"></div>
+    <div class="hint q" id="h-gzh" style="margin:0 0 10px"></div>
+    <div class="say" id="h-say" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)"></div>
     <div class="cc" style="height:170px"><canvas id="c-today"></canvas></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap"><div class="lg" id="lg-today"></div><div class="seg mini" id="seg-tcmp" style="white-space:nowrap"><button data-c="1">vs hier</button><button data-c="7">vs 7 jours</button></div></div>
   </div>
 
   <div class="card">
-    <div class="now"><div><div class="cap">En ce moment</div><div class="v"><span id="l-papp">--</span> VA</div></div><div class="r"><div id="l-period">--</div><div class="cap" id="l-next"></div></div></div>
+    <div class="now"><div><div class="cap">Électricité en ce moment</div><div class="v"><span id="l-papp">--</span> VA</div></div><div class="r"><div id="l-period">--</div><div class="cap" id="l-next"></div></div></div>
     <div class="gauge thin"><i id="l-gauge"></i></div>
     <div class="lfoot" style="margin-top:8px"><span id="l-pct">--</span><span id="l-rate"></span></div>
   </div>
@@ -674,7 +676,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="22-12-2026d";
+const APPV="22-12-2026e";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -915,12 +917,17 @@ function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
 function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),E=tUnit==="e",val=o=>E?o.cost:o.k;
  gzHome();tzHome();renderPromoAlert();renderOverview(S);segOn("seg-tunit","u",tUnit);
- $("h-big").textContent=E?eur(T.cost):kwh(T.k,2);$("h-sub").textContent=E?kwh(T.k,2):eur(T.cost);
+ // total électricité (mesurée) + gaz (estimé, au prorata de la journée écoulée)
+ const g=gzDay(t0),gf=g?Math.max(0,Math.min(1,((D.at||now)-t0)/864e5)):0,gk=g?g.k*gf:0,ge=g?g.e*gf:0,ap=g?"≈ ":"";
+ $("h-big").textContent=ap+(E?eur(T.cost+ge):kwh(T.k+gk,g?1:2));$("h-sub").textContent=(E?kwh(T.k+gk,g?1:2):eur(T.cost+ge));
+ $("h-mix").innerHTML=mixHtml(E?eur(T.cost):kwh(T.k,2),val(T),g?"≈ "+(E?eur(ge):kwh(gk,1)):null,E?ge:gk);
+ $("h-gzh").innerHTML=g?`Le compteur de gaz ne transmet pas de mesure au jour le jour. Sa part est <b>estimée</b> ${g.src}, soit ${kwh(g.k,0)} et ${eur(g.e)} par jour${g.own?"":", au prix repère faute de prix dans vos réglages"}, au prorata de l'heure. Les abonnements ne sont pas comptés ici.`:"Pour compter aussi le gaz, importez l'historique GRDF ou saisissez des relevés (⚙︎ Réglages › Gaz).";
  // référence à la même heure : hier, ou moyenne des 7 derniers jours (l'heure en cours compte au prorata)
  {const el=(D.at||now)-t0,upTo=d=>{const a=addDays(t0,-d),b=addDays(t0,-d+1),X=D.h.filter(x=>x.t>=a&&x.t<b);if(!X.length)return null;return X.reduce((n,x)=>n+val(x)*Math.max(0,Math.min(1,(a+el-x.t)/36e5)),0);};
   const L=(tCmp==="7"?[1,2,3,4,5,6,7]:[1]).map(upTo).filter(v=>v!=null),ref=L.length?L.reduce((a,b)=>a+b,0)/L.length:0;
-  $("h-say").innerHTML=T.k>0?say(val(T),ref,tCmp==="7"?"que d'habitude à cette heure":"qu'hier à la même heure"):"";}
- $("h-ye").textContent=E?eur(Y.cost)+" · "+kwh(Y.k,1):kwh(Y.k,1)+" · "+eur(Y.cost);{const G=hcGain(Y,c);$("h-ycmp").innerHTML=G?`${Math.round(G.share*100)} % en heures creuses`:"";}
+  const tx=T.k>0?say(val(T),ref,tCmp==="7"?"que d'habitude":"qu'hier à cette heure"):"";$("h-say").innerHTML=`Électricité${tx?" : "+tx.replace(/^Autant/,"autant"):" heure par heure"}`;}
+ {const y=gzDay(y0),a=y?"≈ ":"",e=eur(Y.cost+(y?y.e:0)),k=kwh(Y.k+(y?y.k:0),1);$("h-ye").textContent=a+(E?e+" · "+k:k+" · "+e);
+  $("h-ycmp").innerHTML=y?`<span class="mu">élec. ${E?eur(Y.cost):kwh(Y.k,1)}, gaz ≈ ${E?eur(y.e):kwh(y.k,1)}</span>`:"";}
  const Mo=agg(D.d.filter(b=>b.t>=m0)),PMs=agg(D.d.filter(b=>b.t>=pm0&&b.t<pm0+(now-m0)));
  $("h-mlbl").textContent=new Date().toLocaleDateString("fr-FR",{month:"long"});$("h-yv").textContent=S.avgDay?"≈ "+eur(S.yearE+S.yearAbo,0)+" / an":"";$("h-mk").textContent=nf(Mo.k,0);$("h-me").textContent=eur(Mo.cost);$("h-mcmp").innerHTML=delta(Mo.k,PMs.k,"vs mois dernier");
  const abo=aboFor(c);$("h-proj").textContent=S.avgDay?eur(S.projMonth,0):"--";
@@ -983,14 +990,20 @@ function tzHome(){const el=$("tz-home");if(!el)return;const c=cfg(),today=dayKey
  const cons=(TZ.day===today&&TZ.cons)||+c.evCons||17,eff=(+c.evEff||85)/100,amp=+c.evAmp||13,h=km*cons/100/eff/(amp*230/1000),st=hm(c.evStart)??nightStart(c);
  const wl=km*cons/100/eff;el.innerHTML=`<div class="val">${eur(wl*tzPrice(c,wl))}</div><div class="cmp mu">${hcFmt(st)} → ${hcFmt(st+h*60)} · ${nf(km,0)} km</div>`;}
 // carte « Ce mois · toutes énergies »
-function renderOverview(S){const now=new Date(),m=now.getMonth(),el=S.projMonth||0;let gz=null;
- const byKey={};GZI.forEach(x=>{const d=new Date(x.t);byKey[d.getFullYear()*12+d.getMonth()]=x;});
- const ref=byKey[now.getFullYear()*12+m]||byKey[(now.getFullYear()-1)*12+m];if(ref&&GZ.prix)gz=ref.kwh*GZ.prix+(GZ.abo||0)/12;
+function renderOverview(S){const now=new Date(),el=S.projMonth||0,g=gzDay(startOfDay()),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),gz=g?g.e*dim+(GZ.abo||0)/12:null;
  const mn=now.toLocaleDateString("fr-FR",{month:"long"}),tot=Math.round(el)+Math.round(gz||0);$("ov-mlbl").textContent=mn[0].toUpperCase()+mn.slice(1)+", fin de mois estimée";
  $("ov-mtot").textContent=S.avgDay?"≈ "+eur(tot,0):"--";
- $("ov-mdet").innerHTML=!S.avgDay?"":(gz!=null&&tot>0?`<div class="mbar"><i style="width:${el/tot*100}%;background:#f5b70a"></i><i style="flex:1;background:#fb7185"></i></div>`:`<div style="height:8px"></div>`)+
-  `<div class="mrow"><span><span class="dot" style="background:#f5b70a"></span>Électricité ${eur(el,0)}</span><span><span class="dot" style="background:#fb7185"></span>Gaz ${gz!=null?"≈ "+eur(gz,0):GZI.length?"prix à renseigner":"non renseigné"}</span></div>`+
-  (gz!=null&&!byKey[now.getFullYear()*12+m]?`<div class="xs mu" style="margin-top:6px">Gaz estimé d'après ${mn} ${now.getFullYear()-1}</div>`:"");}
+ $("ov-mdet").innerHTML=!S.avgDay?"":mixHtml(eur(el,0),el,gz!=null?"≈ "+eur(gz,0):null,gz||0)+
+  (g?`<div class="xs mu" style="margin-top:6px">Gaz estimé ${g.src}${g.own?"":`, au prix repère. <a class="go-set" data-sub="gaz" style="color:var(--cy)">Indiquer mon prix</a>`}</div>`:"");}
+// barre et légende électricité / gaz
+function mixHtml(et,ev,gt,gv){const t=ev+gv;return (gt&&t>0?`<div class="mbar"><i style="width:${ev/t*100}%;background:#f5b70a"></i><i style="flex:1;background:#fb7185"></i></div>`:`<div style="height:8px"></div>`)+
+ `<div class="mrow"><span><span class="dot" style="background:#f5b70a"></span>Électricité ${et}</span><span><span class="dot" style="background:#fb7185"></span>Gaz ${gt||`<a class="go-set" data-sub="gaz" style="color:var(--cy)">à renseigner</a>`}</span></div>`;}
+// gaz d'une journée, estimé : relevés récents, sinon même mois connu, sinon consommation annuelle et saison
+function gzDay(t){const d=new Date(t),key=d.getFullYear()*12+d.getMonth(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),G=gzCalc(),iv=G.iv[G.iv.length-1],by={};G.months.forEach(m=>by[m.key]=m);let k=null,src="";
+ const ml=q=>{const m=new Date(Math.floor(q/12),q%12,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});return "d'après "+m;},ok=m=>m&&(m.grdf||m.days>=dim-1);
+ if(iv&&t-iv.b<45*864e5&&iv.d>=3&&iv.d<=62){k=iv.k/iv.d;src="d'après vos derniers relevés";}
+ else{const q=[key,key-12,key-24].find(q=>ok(by[q]));if(q!=null){k=by[q].k/by[q].days;src=ml(q);}else{const Y=gzYear(G);if(Y){k=Y.k*gzShare(startOfDay(t),startOfDay(t)+864e5);src="d'après votre consommation annuelle";}}}
+ if(k==null)return null;const id=dayKey(t).slice(0,7),own=GZ.prix>0,p=own?GZ.prix:GZ_REP[Object.keys(GZ_REP).filter(x=>x<=id).sort().pop()]||0;return p?{k,e:k*p,src,own}:null;}
 // commune météo : affichée une fois choisie, modifiable sur demande
 function gzMeteoUi(){const i=$("gz-mvil"),b=$("gz-mbtn");if(!i)return;if(GZ.meteo&&!i._edit){i.value=GZ.meteo.n+" ✓";i.readOnly=true;i.classList.add("inp-ro");b.textContent="Modifier";
   if(!$("gz-mres").textContent||/^Commune/.test($("gz-mres").textContent))$("gz-mres").innerHTML=metOk()?`<span class="gn">✓ Températures chargées : ${Object.keys(MET.months).length} mois</span>`:"Températures non chargées : ouvrez l'onglet Gaz.";}
