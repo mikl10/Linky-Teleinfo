@@ -51,6 +51,8 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .ib{width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;border:1px solid var(--bd)}
 .ib svg{width:20px;height:20px}.ib.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 html{touch-action:manipulation}
+/* seul #scr défile : la page elle-même reste immobile, sinon Safari iOS déplace parfois les barres fixes avec le contenu */
+html,body{height:100%;overflow:hidden}#scr{position:fixed;top:0;right:0;bottom:0;left:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch}
 main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(140px + var(--sab)) calc(12px + var(--sal))}
 .view{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px}
@@ -201,6 +203,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 </style>
 </head>
 <body>
+<div id="scr">
 <header class="top">
   <div><h1 id="ttl">Linky</h1><div class="sub"><span class="sd" id="sd"></span><span id="upd">Connexion…</span></div></div>
   <div style="display:flex;gap:8px">
@@ -685,6 +688,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   </div>
 </section>
 </main>
+</div>
 
 <nav class="tabbar" id="tabbar">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
@@ -709,7 +713,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="22-12-2026h";
+const APPV="22-12-2026i";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1007,7 +1011,7 @@ function stickyVars(){const t=document.querySelector(".top");if(t)document.docum
 if(window.ResizeObserver){const ro=new ResizeObserver(stickyVars);document.addEventListener("DOMContentLoaded",()=>{ro.observe(document.querySelector(".top"));stickyVars();});}
 window.addEventListener("resize",stickyVars);
 const ELEC=["hist","ana","eco"];let setCur="home";
-function setSub(n){setCur=n;document.querySelectorAll(".setsub").forEach(x=>x.hidden=x.id!=="set-"+n);window.scrollTo(0,0);
+function setSub(n){setCur=n;document.querySelectorAll(".setsub").forEach(x=>x.hidden=x.id!=="set-"+n);$("scr").scrollTop=0;
  try{if(n==="home")renderSetHome();else if(n==="gaz"){renderGaz();gzMeteoUi();}else if(n==="ev"){renderTesla();tlHelp();}else if(n==="about")renderAbout();else if(n==="srv")renderSyncSt();else if(n==="elec")trvBox();}catch(e){window.showErr&&window.showErr("Réglages : "+e.message);}}
 // résumés et badges de la page Réglages
 function renderSetHome(){const c=cfg(),st=stored(),f=t=>new Date(t).toLocaleDateString("fr-FR"),badge=(id,t)=>{const b=$(id);b.hidden=!t;b.textContent=t||"";};
@@ -1995,7 +1999,7 @@ let view="home";
 function go(v,sub){if(v==="elec")v="hist";view=v;setTitle();$("btn-set").classList.toggle("on",v==="set");document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
  const isEl=ELEC.includes(v);
  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(b.dataset.v==="elec"&&isEl)));if(v==="set")setTimeout(()=>setSub(sub||"home"),0);
- try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo(0,0);renderView();}
+ try{history.replaceState(null,"","#"+v);}catch(e){}$("scr").scrollTop=0;renderView();}
 function renderView(fromRefresh){try{setTitle();if(view==="home")renderHome();else if(view==="hist"){renderHome();renderHist();}else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh){fillForm();if(setCur==="home")renderSetHome();}else if(view==="gaz")renderGaz();else if(view==="tesla"&&!fromRefresh)renderTesla();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
 
 /* ================= Démarrage ================= */
@@ -2040,11 +2044,14 @@ async function init(){
  $("v-set").addEventListener("click",e=>{const it=e.target.closest(".setit");if(it){setSub(it.dataset.sub);return;}if(e.target.closest(".setback"))setSub("home");});
  document.addEventListener("click",e=>{const a=e.target.closest(".go-set");if(a){e.preventDefault();go("set",a.dataset.sub);}});
  $("ov-gaz").onclick=$("ov-mens").onclick=()=>go("gaz");$("ov-tesla").onclick=()=>go("tesla");$("b-sync").onclick=async()=>{SYNC.msg="…";await syncPull();syncPush();};aiInit();gzInit();tzInit();tlInit();promoInit();renderPromoAlert();loadGzDb().then(()=>{if(view==="home"&&RAW.h.length)renderHome();else gzHome();}).catch(()=>{});
+ // clavier refermé : iOS peut laisser la page décalée, on la remet en place
+ const unshift=()=>{const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&(window.scrollY||document.body.scrollTop)){window.scrollTo(0,0);document.body.scrollTop=0;}};
+ addEventListener("focusout",()=>setTimeout(unshift,80));addEventListener("scroll",()=>setTimeout(unshift,80),{passive:true});if(window.visualViewport)visualViewport.addEventListener("resize",()=>setTimeout(unshift,80));
  // tirer vers le bas pour rafraîchir
  const ptr=$("ptr");let pY=null,pD=0;
- addEventListener("touchstart",e=>{pY=!document.body.classList.contains("ai-on")&&window.scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
- addEventListener("touchmove",e=>{if(pY==null)return;pD=e.touches[0].clientY-pY;if(pD<=0||window.scrollY>0){ptr.style.opacity=0;return;}ptr.style.transition="none";ptr.style.opacity=Math.min(1,pD/90);ptr.style.transform=`translateY(${Math.min(pD*.5,70)-30}px)`;ptr.classList.toggle("ready",pD>110);},{passive:true});
- addEventListener("touchend",async()=>{if(pY==null)return;const go2=pD>110&&window.scrollY<=0;pY=null;ptr.style.transition="transform .25s,opacity .25s";ptr.classList.remove("ready");
+ addEventListener("touchstart",e=>{pY=!document.body.classList.contains("ai-on")&&$("scr").scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
+ addEventListener("touchmove",e=>{if(pY==null)return;pD=e.touches[0].clientY-pY;if(pD<=0||$("scr").scrollTop>0){ptr.style.opacity=0;return;}ptr.style.transition="none";ptr.style.opacity=Math.min(1,pD/90);ptr.style.transform=`translateY(${Math.min(pD*.5,70)-30}px)`;ptr.classList.toggle("ready",pD>110);},{passive:true});
+ addEventListener("touchend",async()=>{if(pY==null)return;const go2=pD>110&&$("scr").scrollTop<=0;pY=null;ptr.style.transition="transform .25s,opacity .25s";ptr.classList.remove("ready");
   if(!go2){ptr.style.opacity=0;ptr.style.transform="translateY(-30px)";return;}ptr.classList.add("busy");ptr.style.transform="translateY(20px)";if(navigator.vibrate)navigator.vibrate(10);
   try{await fullRefresh();}finally{ptr.classList.remove("busy");ptr.style.opacity=0;ptr.style.transform="translateY(-30px)";}});
  $("b-test").onclick=testInflux;$("b-dethc").onclick=()=>detectHC(true);$("b-tarifs").onclick=fetchTarifs;$("b-raw").onclick=rawRead;
