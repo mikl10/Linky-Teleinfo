@@ -16,8 +16,8 @@ La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 
 | Onglet | Contenu |
 |---|---|
-| **Accueil** | Vue d'ensemble : fin de mois estimée toutes énergies, puissance instantanée, Tempo, aujourd'hui et hier (avec la part d'heures creuses par rapport au seuil HP/HC), gaz sur 12 mois, temps de charge de la Tesla ce soir, graphe du jour. |
-| **Électricité** | Trois sous-onglets : **Historique** (périodes, seuil de rentabilité HP/HC, coût par jour, puissance, mois en cours, sur un an, compteur), **Comprendre** (journée et semaine types, talon, répartition, saisons, puissance souscrite), **Économies** (comparateur d'options, pistes, gestes). |
+| **Accueil** | Coût du jour comparé à l'habitude (moyenne 7 jours) ou à hier, puissance en direct et prochaines heures creuses, fin de mois estimée (électricité + gaz), hier, recharge du soir, gaz sur 12 mois, couleur Tempo. |
+| **Électricité** | Une page (24 h, 7 jours, 30 jours, 12 mois) : total, comparaison, graphique, part d'heures creuses et seuil de rentabilité ; détail, puissance, mois et année, compteur à déplier. Puis **Habitudes et veille** (journée et semaine types, talon, saisons, puissance souscrite) et **Tarifs et économies** (comparateur d'options, pistes, gestes). |
 | **Gaz** | Dernier relevé, consommation par mois avec températures et événements, statistiques et hivers comparés, prix depuis 2020, comparatif d'offres, saisie des relevés. |
 | **Tesla** | Recharge de ce soir pour les km du jour, coût annuel et autonomie récupérée par nuit. |
 | **⚙︎ Réglages** | Rubriques Électricité, Gaz, Véhicule électrique, Serveur et données, Assistant IA, À propos. |

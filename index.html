@@ -141,12 +141,12 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .tbl{overflow-x:auto;margin-top:10px}.tbl table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}.tbl th{font-weight:600;color:var(--mu);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
 .tbl th:first-child,.tbl td:first-child{text-align:left}.tbl tfoot td{border-bottom:0;font-weight:600}.tbl tr.cur td{color:var(--mu)}
-.csplit{font-size:.74rem;color:var(--mu);margin-top:2px}.csplit b{font-weight:600}
+.say{}.csplit{font-size:.74rem;color:var(--mu);margin-top:2px}.csplit b{font-weight:600}
 @media (prefers-color-scheme: light){
 :root{--bg:#f2f3f6;--card:#ffffff;--card2:#eef0f4;--bd:#e0e4ea;--tx:#11151b;--mu:#5d6673;--gn:#16a34a;--ye:#b97f00;--bl:#2563eb;--rd:#dc2626;--cy:#0891b2;--or:#d97706}
 .card{box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .top{background:rgba(242,243,246,.85)}:root{--gbg:rgba(255,255,255,.66);--gbd:rgba(255,255,255,.75);--ghi:rgba(255,255,255,.95);--gon:rgba(17,21,27,.08);--gsh:0 8px 26px rgba(16,24,40,.18)}.tabbar button.on,#ai-fab{color:#8a5c00}
-.dl.up{background:rgba(220,38,38,.1);color:#dc2626}.dl.down{background:rgba(22,163,74,.12);color:#15803d}
+:root{--upc:#dc2626;--dnc:#15803d}.dl.up{background:rgba(220,38,38,.1);color:#dc2626}.dl.down{background:rgba(22,163,74,.12);color:#15803d}
 .tag.g{background:rgba(22,163,74,.14);color:#15803d}.tag.c{background:rgba(37,99,235,.12);color:#1d4ed8}.tip .g{color:#15803d}
 .offer.best{background:rgba(22,163,74,.07)}.banner{color:#991b1b;background:rgba(220,38,38,.08)}.banner button{color:#991b1b}
 #toast{background:#1f242c}.ai-e{color:#dc2626}#ptr{box-shadow:0 4px 14px rgba(0,0,0,.12)}
@@ -174,15 +174,27 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .settt{flex:1;min-width:0}.settt b{display:block;font-size:.98rem}.settt>span{display:block;font-size:.78rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setch{color:var(--mu);font-size:1.3rem;opacity:.6}.setbadge{background:var(--or);color:#111;font-size:.66rem;font-weight:800;border-radius:10px;padding:2px 7px;white-space:nowrap}
 .setback{color:var(--bl);font-size:.95rem;margin:0 0 6px;padding:4px 0}.h1set{font-size:1.5rem;font-weight:700;margin:2px 4px 12px}
-#elec-seg{margin-bottom:12px;position:sticky;top:var(--toph,60px);z-index:15;box-shadow:0 -12px 0 var(--bg),0 6px 12px -6px rgba(0,0,0,.35)}
-#seg-range{position:sticky;top:calc(var(--toph,60px) + var(--esh,46px) + 8px);z-index:14;box-shadow:0 -8px 0 var(--bg),0 6px 12px -6px rgba(0,0,0,.35)}.go-set{cursor:pointer;text-decoration:underline}
-#ov-month .big{line-height:1.15}
+#seg-range{position:sticky;top:calc(var(--toph,60px) + 6px);z-index:14;box-shadow:0 -8px 0 var(--bg),0 6px 12px -6px rgba(0,0,0,.35)}.go-set{cursor:pointer;text-decoration:underline}
+.hero{font-size:2.9rem;font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;margin:2px 0 4px}.hero small{font-size:1.1rem;color:var(--mu);font-weight:500;letter-spacing:0;white-space:nowrap}
+.say{font-size:.92rem;margin-bottom:12px}.say b.up{color:var(--upc,#f87171)}.say b.dn{color:var(--dnc,#4ade80)}
+.cap{font-size:.9rem;color:var(--mu)}.card .ch{margin-bottom:4px}
+.now{display:flex;justify-content:space-between;gap:12px;align-items:flex-end}.now .v{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}.now .r{text-align:right}.now #l-period{font-weight:650;font-size:.92rem}
+.card .gauge.thin{height:5px;margin:10px 0 0}
+.mbar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin:12px 0 10px;background:var(--card2)}.mbar i{display:block;height:100%}
+.mrow{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;flex-wrap:wrap}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.lst{padding:2px 16px}.rw{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:13px 0;text-align:left;border-top:1px solid var(--bd);min-height:52px}.lst>:first-child,.lst>:first-child>summary{border-top:0}
+.rw .rt{font-weight:600;font-size:.94rem;flex:none}.rw .rh{margin-left:auto;text-align:right}.rw .rh .val{font-size:1rem;letter-spacing:0}.rw .rh .cmp,.rw .rh .csplit{margin:1px 0 0;font-size:.78rem}.rw .rh .eur{font-size:1rem;color:var(--tx)}
+.rw .go{color:var(--mu);font-size:1.2rem;line-height:1;flex:none}
+.lst details>summary{list-style:none;cursor:pointer}.lst details>summary::-webkit-details-marker{display:none}.lst details>summary .go{transform:rotate(90deg);transition:transform .2s}.lst details[open]>summary .go{transform:rotate(-90deg)}.lst details>.in{padding:2px 0 16px}
+.thb{position:relative;padding-top:22px;margin-top:6px}.thb .mbar{margin:0 0 10px}#promo-alert:empty{display:none}#gz-home .val,#gz-home .eur{display:inline}#gz-home .eur{margin-left:8px}.thb i.t{z-index:1;position:absolute;top:18px;height:18px;border-left:2px dashed var(--tx)}.thb em{position:absolute;top:0;font-style:normal;font-size:.76rem;color:var(--mu);white-space:nowrap}
+.qb{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--card2);color:var(--mu);font-size:.76rem;font-weight:700;margin-left:8px;position:relative;vertical-align:1px;letter-spacing:0;flex:none}.qb::after{content:"";position:absolute;inset:-11px}.qb[aria-expanded=true]{background:var(--ye);color:#111}
+.back{align-self:flex-start;color:var(--ye);font-weight:600;font-size:.95rem;padding:8px 10px 8px 0;min-height:40px}
 .inp-ro{background:var(--card2)!important}
 </style>
 </head>
 <body>
 <header class="top">
-  <div><h1>⚡ Ma conso Linky</h1><div class="sub"><span class="sd" id="sd"></span><span id="upd">Connexion…</span></div></div>
+  <div><h1 id="ttl">Linky</h1><div class="sub"><span class="sd" id="sd"></span><span id="upd">Connexion…</span></div></div>
   <div style="display:flex;gap:8px">
     <button class="ib" id="btn-refresh" aria-label="Actualiser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <button class="ib" id="btn-set" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -190,35 +202,32 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 </header>
 <div id="banner" class="banner" hidden></div>
 <main>
-<div class="seg" id="elec-seg" hidden><button data-v="hist">Historique</button><button data-v="ana">Comprendre</button><button data-v="eco">Économies</button></div>
+
 
 <!-- ========== ACCUEIL ========== -->
 <section class="view" id="v-home">
   <div id="promo-alert"></div>
 
-  <div class="card" id="ov-month"><div class="lbl" id="ov-mlbl">Ce mois · toutes énergies</div><div class="big ye" id="ov-mtot" style="font-size:2rem">--</div><div class="xs mu" id="ov-mdet"></div></div>
-
   <div class="card">
-    <div class="lrow">
-      <div><div class="lbl">Puissance instantanée</div><div class="big"><span id="l-papp">--</span><small> VA</small></div></div>
-      <div class="pill" id="l-period">--</div>
-    </div>
-    <div class="gauge"><i id="l-gauge"></i></div>
-    <div class="lfoot"><span id="l-pct">-- % de la puissance souscrite</span><span id="l-rate"></span></div>
+    <div class="ch"><span class="cap">Aujourd'hui</span><div class="seg mini" id="seg-tunit"><button data-u="e">€</button><button data-u="k">kWh</button></div></div>
+    <div class="hero"><span id="h-big">--</span> <small id="h-sub"></small></div>
+    <div class="say" id="h-say"></div>
+    <div class="cc" style="height:170px"><canvas id="c-today"></canvas></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap"><div class="lg" id="lg-today"></div><div class="seg mini" id="seg-tcmp" style="white-space:nowrap"><button data-c="1">vs hier</button><button data-c="7">vs 7 jours</button></div></div>
   </div>
 
   <div class="card">
-    <div class="ch"><div class="lbl">Aujourd'hui, heure par heure</div><div class="lg" id="lg-today"></div></div>
-    <div style="display:flex;justify-content:space-between;gap:8px;margin:0 0 8px"><div class="seg mini" id="seg-tunit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div><div class="seg mini" id="seg-tcmp" style="white-space:nowrap"><button data-c="1">vs hier</button><button data-c="7">vs 7 jours</button></div></div>
-    <div class="cc"><canvas id="c-today"></canvas></div>
-    <div class="hint" id="today-hint" style="margin-top:8px">Touchez une barre pour le détail.</div>
+    <div class="now"><div><div class="cap">En ce moment</div><div class="v"><span id="l-papp">--</span> VA</div></div><div class="r"><div id="l-period">--</div><div class="cap" id="l-next"></div></div></div>
+    <div class="gauge thin"><i id="l-gauge"></i></div>
+    <div class="lfoot" style="margin-top:8px"><span id="l-pct">--</span><span id="l-rate"></span></div>
   </div>
 
-  <div class="tiles">
-    <div class="card tile"><div class="lbl">Aujourd'hui</div><div class="val"><span id="h-tk">--</span> <small>kWh</small></div><div class="eur" id="h-te">--</div><div class="csplit" id="h-tsplit"></div><div class="cmp" id="h-tcmp"></div></div>
-    <div class="card tile"><div class="lbl">Hier</div><div class="val"><span id="h-yk">--</span> <small>kWh</small></div><div class="eur" id="h-ye">--</div><div class="csplit" id="h-ysplit"></div><div class="cmp" id="h-ycmp"></div></div>
-    <div class="card tile" id="ov-gaz" style="cursor:pointer"><div class="lbl">🔥 Gaz · 12 mois</div><div id="gz-home"><div class="val">--</div></div></div>
-    <div class="card tile" id="ov-tesla" style="cursor:pointer"><div class="lbl">🚗 Tesla · ce soir</div><div id="tz-home"><div class="val">--</div></div></div>
+  <div class="card" id="ov-month"><div class="now" style="align-items:center"><span class="cap" id="ov-mlbl">Ce mois</span><b id="ov-mtot" style="font-size:1.25rem;white-space:nowrap">--</b></div><div id="ov-mdet"></div></div>
+
+  <div class="card lst">
+    <div class="rw"><div class="rt">Hier</div><div class="rh"><div class="val" id="h-ye">--</div><div class="cmp" id="h-ycmp"></div></div></div>
+    <button class="rw" id="ov-tesla"><div class="rt">Recharge ce soir</div><div class="rh" id="tz-home"></div><span class="go">›</span></button>
+    <button class="rw" id="ov-gaz"><div class="rt">Gaz, 12 mois</div><div class="rh" id="gz-home"></div><span class="go">›</span></button>
   </div>
 
   <div class="card" id="c-tempo" hidden>
@@ -236,85 +245,69 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <div class="seg" id="seg-range"></div>
 
   <div class="card" id="card-dcost">
-    <div class="ch"><div class="lbl" id="dc-title">Consommation par jour</div><div class="seg mini" id="seg-unit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
-    <div class="xs mu" id="dc-avg" style="margin:-4px 0 6px"></div>
-    <div class="lg" id="lg-dcost" style="margin-bottom:6px"></div>
+    <div class="ch"><span class="cap" id="dc-title">Coût</span><div class="seg mini" id="seg-unit"><button data-u="e">€</button><button data-u="k">kWh</button></div></div>
+    <div class="hero"><span id="hs-big">--</span> <small id="hs-sub"></small></div>
+    <div class="say" id="hs-say"></div>
     <div class="cc"><canvas id="c-dcost"></canvas></div>
-    <div class="tbl" id="dc-tbl"></div>
-    <div class="hint" id="dc-hint" style="margin-top:8px"></div>
+    <div class="lg" id="lg-dcost" style="margin-top:10px"></div>
+    <div class="hint q" id="dc-hint" style="margin-top:8px"></div>
   </div>
 
-  <div class="card" id="card-power">
-    <div class="ch"><div class="lbl">Puissance appelée</div><div class="xs mu" id="pw-max"></div></div>
-    <div class="cc"><canvas id="c-power"></canvas></div>
-    <div class="hint" style="margin-top:8px">Ligne rouge pointillée = puissance souscrite. Les pics proches de cette ligne risquent de faire disjoncter.</div>
-  </div>
+  <div class="card" id="card-hc"></div>
 
-  <div class="card">
-    <div class="kpis">
-      <div class="kpi"><div class="lbl">Consommation</div><div class="v" id="hs-k">--</div></div>
-      <div class="kpi"><div class="lbl">Coût</div><div class="v ye" id="hs-e">--</div></div>
-      <div class="kpi"><div class="lbl">Moyenne / jour</div><div class="v" id="hs-avg" style="font-size:1rem">--</div></div>
-      <div class="kpi"><div class="lbl">vs période précédente</div><div class="v" id="hs-prev" style="font-size:1rem">--</div></div>
-    </div>
-    <div id="hs-split"></div>
-  </div>
-
-  <div class="tiles">
-    <div class="card tile"><div class="lbl" id="h-mlbl">Ce mois</div><div class="val"><span id="h-mk">--</span> <small>kWh</small></div><div class="eur" id="h-me">--</div><div class="cmp" id="h-mcmp"></div></div>
-    <div class="card tile"><div class="lbl">Fin de mois estimée</div><div class="val ye" id="h-proj">--</div><div class="cmp" id="h-projd"></div><div class="gauge" id="h-budg" hidden style="margin:6px 0 0"><i></i></div></div>
-  </div>
-
-  <div class="card">
-    <div class="lbl" style="margin-bottom:8px">Sur un an</div>
-    <ul class="list" id="h-year"><li><span>Calcul…</span><span></span></li></ul>
-  </div>
-
-  <div class="card">
-    <div class="lbl" style="margin-bottom:4px">Mon compteur</div>
-    <ul class="list">
-      <li><span>Option tarifaire</span><span id="m-opt">--</span></li>
+  <div class="card lst">
+    <details id="d-tbl"><summary class="rw"><span class="rt" id="d-tbl-t">Détail par jour</span><span class="rh cap" id="dc-avg"></span><span class="go">›</span></summary><div class="in"><div class="tbl" id="dc-tbl" style="margin-top:0"></div></div></details>
+    <details id="card-power"><summary class="rw"><span class="rt">Puissance appelée</span><span class="rh cap" id="pw-max"></span><span class="go">›</span></summary><div class="in"><div class="cc"><canvas id="c-power"></canvas></div><div class="hint" style="margin-top:8px">Ligne rouge pointillée = puissance souscrite. Les pics proches de cette ligne risquent de faire disjoncter.</div></div></details>
+    <details><summary class="rw"><span class="rt">Mois et année</span><span class="rh cap" id="h-yv"></span><span class="go">›</span></summary><div class="in">
+      <ul class="list"><li><span id="h-mlbl">Ce mois</span><span><b id="h-me">--</b> · <span id="h-mk">--</span> kWh<br><span class="cmp" id="h-mcmp"></span></span></li><li><span>Fin de mois estimée</span><span><b class="ye" id="h-proj">--</b><br><span class="cmp" id="h-projd"></span></span></li></ul>
+      <div class="gauge" id="h-budg" hidden style="margin:6px 0 8px"><i></i></div><ul class="list" id="h-year" style="border-top:1px solid var(--bd)"></ul></div></details>
+    <details><summary class="rw"><span class="rt">Mon compteur</span><span class="rh cap" id="m-opt">--</span><span class="go">›</span></summary><div class="in"><ul class="list">
       <li><span>Période en cours</span><span id="m-per">--</span></li>
       <li><span>Prix du kWh maintenant</span><span id="m-price">--</span></li>
       <li><span>Puissance souscrite</span><span id="m-isous">--</span></li>
-      <li><span>Index total</span><span id="m-index">--</span></li>
-    </ul>
+      <li><span>Index total</span><span id="m-index">--</span></li></ul></div></details>
+  </div>
+
+  <div class="card lst">
+    <button class="rw" data-v="ana"><span class="rt">Habitudes et veille</span><span class="rh cap" id="r-talon"></span><span class="go">›</span></button>
+    <button class="rw" data-v="eco"><span class="rt">Tarifs et économies</span><span class="rh cap" id="r-tar"></span><span class="go">›</span></button>
   </div>
 
 </section>
 
 <!-- ========== COMPRENDRE ========== -->
 <section class="view" id="v-ana" hidden>
+  <button class="back" type="button">‹ Électricité</button>
   <div class="card">
     <div class="h2">Ma journée type</div>
-    <div class="hint" style="margin-bottom:10px">Consommation moyenne par heure sur les 30 derniers jours.</div>
+    <div class="hint q" style="margin-bottom:10px">Consommation moyenne par heure sur les 30 derniers jours.</div>
     <div class="cc"><canvas id="c-prof"></canvas></div>
     <div class="insight" id="a-prof" style="margin-top:10px"></div>
   </div>
 
   <div class="card">
     <div class="h2">Ma semaine type</div>
-    <div class="hint" style="margin-bottom:10px">Moyenne par jour sur les 8 dernières semaines.</div>
+    <div class="hint q" style="margin-bottom:10px">Moyenne par jour sur les 8 dernières semaines.</div>
     <div class="cc" style="height:170px"><canvas id="c-week"></canvas></div>
     <div class="insight" id="a-week" style="margin-top:10px"></div>
   </div>
 
   <div class="card">
     <div class="h2">Mois par mois</div>
-    <div class="hint" style="margin-bottom:10px">Coût de la consommation (hors abonnement).</div>
+    <div class="hint q" style="margin-bottom:10px">Coût de la consommation (hors abonnement).</div>
     <div class="cc"><canvas id="c-months"></canvas></div>
     <div class="insight" id="a-season" style="margin-top:10px"></div>
   </div>
 
   <div class="card">
     <div class="h2">Consommation de veille (talon)</div>
-    <div class="hint" style="margin-bottom:8px">Ce que la maison consomme en permanence, même quand « rien ne tourne » : box, frigo, congélateur, VMC, veilles, pompe…</div>
+    <div class="hint q" style="margin-bottom:8px">Ce que la maison consomme en permanence, même quand « rien ne tourne » : box, frigo, congélateur, VMC, veilles, pompe…</div>
     <div id="a-talon" class="insight"></div>
   </div>
 
   <div class="card">
     <div class="h2">Où part mon argent ?</div>
-    <div class="hint">Répartition des 30 derniers jours par période tarifaire.</div>
+    <div class="hint q">Répartition des 30 derniers jours par période tarifaire.</div>
     <div id="a-split"></div>
     <div class="insight" id="a-price" style="margin-top:10px"></div>
   </div>
@@ -328,15 +321,16 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 
 <!-- ========== ÉCONOMIES ========== -->
 <section class="view" id="v-eco" hidden>
+  <button class="back" type="button">‹ Électricité</button>
   <div class="card">
     <div class="h2">Quelle option tarifaire est la moins chère pour moi ?</div>
-    <div class="hint" style="margin-bottom:10px">Simulation avec <b>votre</b> consommation réelle, heure par heure, et vos prix (Réglages).</div>
+    <div class="hint q" style="margin-bottom:10px">Simulation avec <b>votre</b> consommation réelle, heure par heure, et vos prix (Réglages).</div>
     <div class="seg mini" id="seg-sim"></div>
     <div id="sim-out" class="skel">Calcul…</div>
   </div>
   <div class="card">
     <div class="h2">Mes pistes d'économies</div>
-    <div class="hint">Estimations calculées sur vos données, classées par gain annuel.</div>
+    <div class="hint q">Estimations calculées sur vos données, classées par gain annuel.</div>
     <div id="tips" class="skel">Calcul…</div>
   </div>
   <div class="card">
@@ -350,7 +344,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <div class="card" id="gz-chartcard">
     <div class="ch"><div class="lbl">Par mois</div><div class="seg mini" id="seg-gunit"><button data-u="k" class="on">kWh</button><button data-u="e">€</button></div></div>
     <div class="cc tall"><canvas id="c-gaz"></canvas></div>
-    <div class="hint" style="margin-top:8px" id="gz-charthint">Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).</div>
+    <div class="hint q" style="margin-top:8px" id="gz-charthint">Entre deux relevés, la consommation est répartie à parts égales sur chaque jour. En €, l'abonnement est inclus (gris).</div>
   </div>
 
   <div class="card">
@@ -358,7 +352,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="xs mu" style="margin:2px 0 8px">kWh TTC, logement chauffé au gaz</div>
     <div class="cc tall"><canvas id="c-ghist"></canvas></div>
     <div id="gz-histsum" style="margin-top:10px"></div>
-    <div class="hint" style="margin-top:8px">Pointillés : tarif réglementé (relevés ponctuels, gelé par le bouclier tarifaire d'oct. 2021 à déc. 2022). Trait plein : prix repère mensuel de la CRE depuis juillet 2023. Valeurs relevées sur des comparateurs (Selectra, TotalEnergies, comparonslenergie…), à quelques dixièmes de centime près ; février et mars 2025 manquent.</div>
+    <div class="hint q" style="margin-top:8px">Pointillés : tarif réglementé (relevés ponctuels, gelé par le bouclier tarifaire d'oct. 2021 à déc. 2022). Trait plein : prix repère mensuel de la CRE depuis juillet 2023. Valeurs relevées sur des comparateurs (Selectra, TotalEnergies, comparonslenergie…), à quelques dixièmes de centime près ; février et mars 2025 manquent.</div>
   </div>
 
   <div class="card" id="gz-statcard" hidden>
@@ -414,7 +408,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   </div>
   <div class="card form">
     <div class="h2">🔌 Recharge de ce soir</div>
-    <div class="hint" style="margin-bottom:8px">Le temps de charge pour récupérer les kilomètres parcourus aujourd'hui.</div>
+    <div class="hint q" style="margin-bottom:8px">Le temps de charge pour récupérer les kilomètres parcourus aujourd'hui.</div>
     <div class="f2">
       <div class="fg"><label>Km parcourus aujourd'hui</label><input id="tz-km" inputmode="decimal"></div>
       <div class="fg"><label>Conso moyenne (kWh/100 km)</label><input id="tz-cons" inputmode="decimal"></div>
@@ -671,7 +665,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="22-12-2026a";
+const APPV="22-12-2026b";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -843,7 +837,7 @@ function refreshCore(){if(!coreBusy)coreBusy=(async()=>{const btn=$("btn-refresh
 const kvaFromIsousc=a=>{const n=+a;if(!(n>0))return null;if(ISOUSC_TO_KVA[n])return ISOUSC_TO_KVA[n];return Math.round(n*230/1000);};
 function colVA(va){const t=Math.min(1,Math.max(0,va/(subscribedVA||6000)));return t<.5?"#22c55e":t<.7?"#a3d13a":t<.85?"#f59e0b":"#ef4444";}
 let isoAt=0,liveStep=0;
-async function updateLive(){const c=cfg(),m=M(),fs=await fields();
+async function updateLive(){let c=cfg();const m=M(),fs=await fields();
  const [r,ii]=await Promise.all([q(`SELECT last("TIC_PAPP") FROM "${m}" WHERE time > now() - 1d`),fs.has("TIC_IINST")?q(`SELECT last("TIC_IINST") FROM "${m}" WHERE time > now() - 1h`):null]);
  if(Date.now()-isoAt>3e5){isoAt=Date.now();const ef=FIELDS.filter(([f])=>fs.has(f)).map(([f])=>f);const want=["TIC_ISOUSC",...ef].filter(f=>!fs.size||fs.has(f));
   const rr=await Promise.all(want.map(f=>q(`SELECT last("${f}") FROM "${m}" WHERE time > now() - 7d`)));
@@ -851,16 +845,17 @@ async function updateLive(){const c=cfg(),m=M(),fs=await fields();
   let idx=0;want.forEach((f,i)=>{const v=rr[i]&&rr[i].values[0]?rr[i].values[0][1]:null;if(v==null)return;if(f==="TIC_ISOUSC"){const a=parseFloat(v);if(a>0&&a<=180){subscribedA=a;subscribedVA=(kvaFromIsousc(a)||6)*1000;try{localStorage.setItem("teleinfo_sub",JSON.stringify([a,subscribedVA]));}catch(e){}}}else idx+=+v;});
   if(view==="set")trvBox();$("m-isous").textContent=subscribedVA?(subscribedVA/1000)+" kVA ("+subscribedA+" A)":"--";if(idx)$("m-index").textContent=nf(idx/1000,0)+" kWh";}
  let ptec=null;if(fs.has("TIC_PTEC")){const p=await q(`SELECT last("TIC_PTEC") FROM "${m}" WHERE time > now() - 1d`);ptec=p&&p.values[0]?String(p.values[0][1]):null;}
+ c=cfg(); // le contrat a pu être détecté entre-temps
  const k=periodAt(Date.now(),c),price=pe(keyPrice(k,c),c);
- $("l-period").textContent=c.type==="BASE"?"Base":KM[k].l;$("l-period").style.color=c.type==="BASE"?"var(--gn)":KM[k].c;
- $("m-opt").textContent=typeLabel(c.type)+(c.rawType==="AUTO"?" (auto)":"");$("m-per").textContent=(c.type==="BASE"?"Base":KM[k].l)+(ptec?" · TIC : "+ptec:"");$("m-price").textContent=nf(price,4)+" €"+(c.tarifMode!=="CUSTOM"?" (TRV"+(c.remise?" −"+nf(c.remise,c.remise%1?1:0)+" %":"")+")":"");
+ $("l-period").textContent=c.type==="BASE"?"Base":KM[k].l;$("l-next").textContent=nextPeriod(c);$("l-period").style.color=c.type==="BASE"?"var(--gn)":KM[k].c;
+ $("m-opt").textContent=typeLabel(c.type).replace("Heures pleines / creuses","HP/HC")+(c.rawType==="AUTO"?" (auto)":"");$("m-per").textContent=(c.type==="BASE"?"Base":KM[k].l)+(ptec?" · TIC : "+ptec:"");$("m-price").textContent=nf(price,4)+" €"+(c.tarifMode!=="CUSTOM"?" (TRV"+(c.remise?" −"+nf(c.remise,c.remise%1?1:0)+" %":"")+")":"");
  if(!r||!r.values[0]){$("l-papp").textContent="--";$("l-rate").textContent="aucune donnée depuis 24 h";return;}
  const [ts,papp]=r.values[0],age=(Date.now()-new Date(ts))/1000,sub=subscribedVA||6000,ratio=papp/sub;
  lastLive={papp,age,k,price,amp:ii&&ii.values[0]?ii.values[0][1]:null};$("l-papp").textContent=Math.round(papp).toLocaleString("fr-FR");
  const g=$("l-gauge");g.style.width=Math.min(100,ratio*100).toFixed(1)+"%";g.style.background=colVA(papp);
  const amp=ii&&ii.values[0]?ii.values[0][1]:null;$("l-pct").textContent=pct(ratio)+" de "+(sub/1000)+" kVA"+(amp!=null?" · "+amp+" A / "+(subscribedA||30)+" A":"");
  const lim=Math.max(180,liveStep*2+60),mn=Math.round(age/60);
- $("l-rate").innerHTML=age>lim?`<span class="rd">⚠ pas de nouvelle mesure depuis ${mn} min</span>`:`≈ <b style="color:var(--ye)">${eur(papp/1000*price)}</b> / heure à ce rythme`+(age>=90?` <span class="mu">· mesure d'il y a ${mn} min</span>`:"");}
+ $("l-rate").innerHTML=age>lim?`<span class="rd">⚠ pas de nouvelle mesure depuis ${mn} min</span>`:`≈ <b style="color:var(--ye)">${eur(papp/1000*price)}</b> / heure`+(age>=90?` <span class="mu">· mesure d'il y a ${mn} min</span>`:"");}
 
 /* ================= Graphiques ================= */
 const LIGHT=matchMedia("(prefers-color-scheme: light)");
@@ -889,8 +884,16 @@ const totPlug={id:"tot",afterDatasetsDraw(ch){const o=ch.options.plugins.tot;if(
  for(let i=0;i<n;i++){let tot=0,top=Infinity,x=null;metas.forEach(m=>{const v=+ch.data.datasets[m.index].data[i]||0,el=m.data[i];tot+=v;if(el&&v>0){top=Math.min(top,el.y);x=el.x;}});if(x!=null&&tot>0)ctx.fillText(nf(tot,tot<10?2:tot<100?1:0),x,top-3);}
  ctx.restore();}};
 const costSplit=o=>KORDER.filter(k=>(o.c[k]||0)>0.0005).map(k=>`<b style="color:${KM[k].c}">${KM[k].s||KM[k].l}</b> ${eur(o.c[k])}`).join(" · ");
-let tUnit="k",T7=null,tCmp=localStorage.getItem("teleinfo_tcmp")||"1";
+let tUnit=localStorage.getItem("teleinfo_tunit")||"e",T7=null,tCmp=localStorage.getItem("teleinfo_tcmp")||"7";
 /* ================= Vue Accueil ================= */
+const segOn=(id,k,v)=>$(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[k]===v));
+// phrase de comparaison : « 31 % de moins que d'habitude à cette heure »
+function say(cur,ref,txt){if(!(ref>0))return "";const p=Math.round((cur/ref-1)*100);if(Math.abs(p)<2)return `Autant ${txt}`;return `<b class="${p>0?"up":"dn"}">${Math.abs(p)} % de ${p>0?"plus":"moins"}</b> ${txt}`;}
+// prochain changement de période tarifaire
+function nextPeriod(c){if(c.type==="BASE")return "";const n=new Date();n.setSeconds(0,0);const hc=t=>c.type==="TEMPO"?isTempoHC(t,c):isHC(t,c),h0=hc(n.getTime());for(let i=1;i<=1440;i++){const t=n.getTime()+i*6e4;if(hc(t)!==h0){const d=new Date(t);return (h0?"jusqu'à ":"creuses à ")+p2(d.getHours())+":"+p2(d.getMinutes());}}return "";}
+// « ? » : explications affichées à la demande
+function qInit(){document.querySelectorAll(".hint.q").forEach(h=>{const card=h.closest(".card"),t=card&&card.querySelector(".h2,.lbl,.cap");if(!t)return;h.hidden=true;const b=document.createElement("button");b.type="button";b.className="qb";b.textContent="?";b.setAttribute("aria-label","Explications");b.setAttribute("aria-expanded","false");b.onclick=()=>{h.hidden=!h.hidden;b.setAttribute("aria-expanded",String(!h.hidden));};t.insertAdjacentElement(t.classList.contains("h2")?"beforeend":"afterend",b);if(!t.classList.contains("h2"))b.style.marginRight="auto";});}
+function setTitle(){const d=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});$("ttl").textContent={home:d[0].toUpperCase()+d.slice(1),hist:"Électricité",ana:"Habitudes et veille",eco:"Tarifs et économies",gaz:"Gaz",tesla:"Tesla"}[view]||"Ma conso";}
 function monthBounds(t=Date.now()){const a=new Date(t);a.setDate(1);a.setHours(0,0,0,0);const b=new Date(a);b.setMonth(b.getMonth()+1);return[a.getTime(),b.getTime()];}
 function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
  const [m0,m1]=monthBounds(),[pm0]=monthBounds(addDays(m0,-1));
@@ -901,11 +904,16 @@ function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
  const full=Y365.n>=330,yearE=full?Y365.cost*365/Y365.n:avgDay*365,yearK=full?Y365.k*365/Y365.n:avgK*365;
  return{c,now,t0,m0,m1,pm0,A30,avgDay,avgK,projMonth,full,yearE,yearK,yearAbo:aboFor(c)*12,avgPrice:A30.k?A30.cost/A30.k:pe(keyPrice(periodAt(now,c),c),c)};}
 function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
- const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),Ys=agg(D.h.filter(b=>b.t>=y0&&b.t<now-864e5));
- gzHome();tzHome();renderPromoAlert();renderOverview(S);$("h-tk").textContent=nf(T.k,2);$("h-te").textContent=eur(T.cost);$("h-tsplit").innerHTML=costSplit(T)+hcChip(T);$("h-ysplit").innerHTML=costSplit(Y)+hcChip(Y);$("h-tcmp").innerHTML=delta(T.k,Ys.k,"vs hier même heure");
- $("h-yk").textContent=nf(Y.k,2);$("h-ye").textContent=eur(Y.cost);$("h-ycmp").innerHTML=delta(Y.k,S.avgK,"vs moy. 30 j");
+ const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),E=tUnit==="e",val=o=>E?o.cost:o.k;
+ gzHome();tzHome();renderPromoAlert();renderOverview(S);segOn("seg-tunit","u",tUnit);
+ $("h-big").textContent=E?eur(T.cost):kwh(T.k,2);$("h-sub").textContent=E?kwh(T.k,2):eur(T.cost);
+ // référence à la même heure : hier, ou moyenne des 7 derniers jours (l'heure en cours compte au prorata)
+ {const el=(D.at||now)-t0,upTo=d=>{const a=addDays(t0,-d),b=addDays(t0,-d+1),X=D.h.filter(x=>x.t>=a&&x.t<b);if(!X.length)return null;return X.reduce((n,x)=>n+val(x)*Math.max(0,Math.min(1,(a+el-x.t)/36e5)),0);};
+  const L=(tCmp==="7"?[1,2,3,4,5,6,7]:[1]).map(upTo).filter(v=>v!=null),ref=L.length?L.reduce((a,b)=>a+b,0)/L.length:0;
+  $("h-say").innerHTML=T.k>0?say(val(T),ref,tCmp==="7"?"que d'habitude à cette heure":"qu'hier à la même heure"):"";}
+ $("h-ye").textContent=E?eur(Y.cost)+" · "+kwh(Y.k,1):kwh(Y.k,1)+" · "+eur(Y.cost);{const G=hcGain(Y,c);$("h-ycmp").innerHTML=G?`${Math.round(G.share*100)} % en heures creuses`:"";}
  const Mo=agg(D.d.filter(b=>b.t>=m0)),PMs=agg(D.d.filter(b=>b.t>=pm0&&b.t<pm0+(now-m0)));
- $("h-mlbl").textContent=new Date().toLocaleDateString("fr-FR",{month:"long"});$("h-mk").textContent=nf(Mo.k,0);$("h-me").textContent=eur(Mo.cost);$("h-mcmp").innerHTML=delta(Mo.k,PMs.k,"vs mois dernier");
+ $("h-mlbl").textContent=new Date().toLocaleDateString("fr-FR",{month:"long"});$("h-yv").textContent=S.avgDay?"≈ "+eur(S.yearE+S.yearAbo,0)+" / an":"";$("h-mk").textContent=nf(Mo.k,0);$("h-me").textContent=eur(Mo.cost);$("h-mcmp").innerHTML=delta(Mo.k,PMs.k,"vs mois dernier");
  const abo=aboFor(c);$("h-proj").textContent=S.avgDay?eur(S.projMonth,0):"--";
  $("h-projd").innerHTML=abo?`dont abonnement ${eur(abo)}`:`<span class="mu">abonnement non renseigné</span>`;
  const bg=$("h-budg");if(c.budget>0&&S.avgDay){bg.hidden=false;const r=S.projMonth/c.budget;bg.firstElementChild.style.width=Math.min(100,r*100)+"%";bg.firstElementChild.style.background=r>1?"var(--rd)":r>.9?"var(--or)":"var(--gn)";$("h-projd").innerHTML+=`<br>${r>1?`<span class="rd">budget ${eur(c.budget,0)} dépassé de ${eur(S.projMonth-c.budget,0)}</span>`:`budget ${eur(c.budget,0)} : ${pct(r)}`}`;}else bg.hidden=true;
@@ -923,9 +931,9 @@ function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
   if(days.length){const H=[...Array(24).keys()],lo=H.map(h=>Math.min(...days.map(v=>v[h]))),hi=H.map(h=>Math.max(...days.map(v=>v[h])));
    T7={lo,hi,n:days.length};
    sets.push({type:"line",label:"Moyenne 7 j",data:H.map(h=>days.reduce((n,v)=>n+v[h],0)/days.length),borderColor:fg(.9),borderWidth:2.2,borderDash:[5,3],pointRadius:0,tension:.35,stack:"m",order:-2});}
-  $("today-hint").innerHTML=`Pointillés = moyenne des 7 derniers jours à la même heure. Touchez une heure pour voir aussi le jour le plus bas et le plus haut.`;}
- else{T7=null;sets.push({type:"line",label:"Hier",data:yd,borderColor:fg(.5),borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});$("today-hint").textContent="Touchez une barre pour le détail. Pointillés = même heure hier.";}
- $("lg-today").innerHTML=legendHTML(td);
+  }
+ else{T7=null;sets.push({type:"line",label:"Hier",data:yd,borderColor:fg(.5),borderWidth:1.5,borderDash:[4,3],pointRadius:0,tension:.3,stack:"y",order:-1});}
+ $("lg-today").innerHTML=legendHTML(td)+`<span>┄ ${tCmp==="7"?"moyenne 7 j":"hier"}</span>`;
  const oT=barOpts(tUnit,{cb:{title:i=>i.length?i[0].label+" – "+(+i[0].label.replace("h","")+1)+"h":"",
   label:i=>i.dataset.label==="Moyenne 7 j"&&T7?[` Moyenne 7 j : ${fmtV(i.parsed.y,tUnit)}`,` (de ${fmtV(T7.lo[i.dataIndex],tUnit)} à ${fmtV(T7.hi[i.dataIndex],tUnit)})`]:` ${i.dataset.label} : ${fmtV(i.parsed.y,tUnit)}`}});
  oT.plugins.tooltip.filter=i=>i.dataset.label[0]!=="_"&&(i.parsed.y>0.004||i.dataset.type==="line");
@@ -945,10 +953,10 @@ function hcSplitHtml(o,days){const c=cfg(),G=hcGain(o,c);if(!G)return splitBar(o
 const hcChip=o=>{const G=hcGain(o,cfg());return G?` · <span class="hcchip ${G.share>=G.S.s?"gn":"rd"}">HC ${Math.round(G.share*100)} % ${G.share>=G.S.s?"✓":"✗"}</span>`:"";};
 /* ================= Navigation : onglets, sous-onglets Électricité, rubriques des Réglages ================= */
 // hauteur de la barre du haut et des onglets Électricité, pour les garder visibles en défilant
-function stickyVars(){const t=document.querySelector(".top"),e=$("elec-seg"),r=document.documentElement.style;if(t)r.setProperty("--toph",t.offsetHeight+"px");if(e&&e.offsetHeight)r.setProperty("--esh",e.offsetHeight+"px");}
-if(window.ResizeObserver){const ro=new ResizeObserver(stickyVars);document.addEventListener("DOMContentLoaded",()=>{[document.querySelector(".top"),$("elec-seg")].forEach(x=>x&&ro.observe(x));stickyVars();});}
+function stickyVars(){const t=document.querySelector(".top");if(t)document.documentElement.style.setProperty("--toph",t.offsetHeight+"px");}
+if(window.ResizeObserver){const ro=new ResizeObserver(stickyVars);document.addEventListener("DOMContentLoaded",()=>{ro.observe(document.querySelector(".top"));stickyVars();});}
 window.addEventListener("resize",stickyVars);
-const ELEC=["hist","ana","eco"];let lastElec=localStorage.getItem("teleinfo_elecsub")||"hist",setCur="home";
+const ELEC=["hist","ana","eco"];let setCur="home";
 function setSub(n){setCur=n;document.querySelectorAll(".setsub").forEach(x=>x.hidden=x.id!=="set-"+n);window.scrollTo(0,0);
  try{if(n==="home")renderSetHome();else if(n==="gaz"){renderGaz();gzMeteoUi();}else if(n==="ev")renderTesla();else if(n==="about")renderAbout();else if(n==="srv")renderSyncSt();else if(n==="elec")trvBox();}catch(e){window.showErr&&window.showErr("Réglages : "+e.message);}}
 // résumés et badges de la page Réglages
@@ -964,14 +972,16 @@ function renderSetHome(){const c=cfg(),st=stored(),f=t=>new Date(t).toLocaleDate
 function tzHome(){const el=$("tz-home");if(!el)return;const c=cfg(),today=dayKey(),km=TZ.day===today&&TZ.km!=null?TZ.km:(+c.evDaily||0);
  if(!km){el.innerHTML=`<div class="val">--</div><div class="cmp mu">Indiquez vos trajets du quotidien (⚙︎ › Véhicule)</div>`;return;}
  const cons=(TZ.day===today&&TZ.cons)||+c.evCons||17,eff=(+c.evEff||85)/100,amp=+c.evAmp||13,h=km*cons/100/eff/(amp*230/1000),st=hm(c.evStart)??nightStart(c);
- el.innerHTML=`<div class="val">${fmtH(h)}</div><div class="cmp mu">${nf(km,0)} km · ${amp} A · ${hcFmt(st)} → ${hcFmt(st+h*60)}</div>`;}
+ const wl=km*cons/100/eff;el.innerHTML=`<div class="val">${eur(wl*tzPrice(c,wl))}</div><div class="cmp mu">${hcFmt(st)} → ${hcFmt(st+h*60)} · ${nf(km,0)} km</div>`;}
 // carte « Ce mois · toutes énergies »
 function renderOverview(S){const now=new Date(),m=now.getMonth(),el=S.projMonth||0;let gz=null;
  const byKey={};GZI.forEach(x=>{const d=new Date(x.t);byKey[d.getFullYear()*12+d.getMonth()]=x;});
  const ref=byKey[now.getFullYear()*12+m]||byKey[(now.getFullYear()-1)*12+m];if(ref&&GZ.prix)gz=ref.kwh*GZ.prix+(GZ.abo||0)/12;
- $("ov-mlbl").textContent=MO[m].replace(".","")+" "+now.getFullYear()+" · toutes énergies (fin de mois estimée)";
- $("ov-mtot").textContent=S.avgDay?"≈ "+eur(el+(gz||0),0):"--";
- $("ov-mdet").innerHTML=`⚡ électricité ${S.avgDay?eur(el,0):"--"} · 🔥 gaz ${gz!=null?"≈ "+eur(gz,0):GZI.length?"prix à renseigner":"—"}`+(gz!=null&&!byKey[now.getFullYear()*12+m]?` <span class="xs">(d'après ${MO[m]} ${now.getFullYear()-1})</span>`:"")+" · 🚗 —";}
+ const mn=now.toLocaleDateString("fr-FR",{month:"long"}),tot=Math.round(el)+Math.round(gz||0);$("ov-mlbl").textContent=mn[0].toUpperCase()+mn.slice(1)+", fin de mois estimée";
+ $("ov-mtot").textContent=S.avgDay?"≈ "+eur(tot,0):"--";
+ $("ov-mdet").innerHTML=!S.avgDay?"":(gz!=null&&tot>0?`<div class="mbar"><i style="width:${el/tot*100}%;background:#f5b70a"></i><i style="flex:1;background:#fb7185"></i></div>`:`<div style="height:8px"></div>`)+
+  `<div class="mrow"><span><span class="dot" style="background:#f5b70a"></span>Électricité ${eur(el,0)}</span><span><span class="dot" style="background:#fb7185"></span>Gaz ${gz!=null?"≈ "+eur(gz,0):GZI.length?"prix à renseigner":"non renseigné"}</span></div>`+
+  (gz!=null&&!byKey[now.getFullYear()*12+m]?`<div class="xs mu" style="margin-top:6px">Gaz estimé d'après ${mn} ${now.getFullYear()-1}</div>`:"");}
 // commune météo : affichée une fois choisie, modifiable sur demande
 function gzMeteoUi(){const i=$("gz-mvil"),b=$("gz-mbtn");if(!i)return;if(GZ.meteo&&!i._edit){i.value=GZ.meteo.n+" ✓";i.readOnly=true;i.classList.add("inp-ro");b.textContent="Modifier";
   if(!$("gz-mres").textContent||/^Commune/.test($("gz-mres").textContent))$("gz-mres").innerHTML=metOk()?`<span class="gn">✓ Températures chargées : ${Object.keys(MET.months).length} mois</span>`:"Températures non chargées : ouvrez l'onglet Gaz.";}
@@ -995,7 +1005,7 @@ async function syncPull(){let changed=false;try{for(const k of ["config","gaz","
 function renderSyncSt(){const el=$("sync-st");if(!el)return;el.innerHTML=SYNC.err?`<span class="rd">⚠ ${aiEsc(SYNC.err)}</span>`:SYNC.at?`<span class="gn">✓ Réglages ${SYNC.msg}</span> · ${new Date(SYNC.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"Pas encore synchronisé.";}
 /* ================= Vue Historique ================= */
 const RANGES=[["24h","24 h"],["7j","7 jours"],["30j","30 jours"],["12m","12 mois"]];
-let hRange=localStorage.getItem("teleinfo_hrange")||"7j",hUnit="k";
+let hRange=localStorage.getItem("teleinfo_hrange")||"7j",hUnit=localStorage.getItem("teleinfo_hunit")||"e";
 function months(n){const out=[];let [a]=monthBounds();for(let i=0;i<n;i++){const [s,e]=monthBounds(a);const o=agg(D.d.filter(b=>b.t>=s&&b.t<e));o.t=s;o.e=e;out.unshift(o);a=addDays(s,-1);}return out;}
 function histBins(range,shift=0){const now=Date.now(),t0=startOfDay();
  if(range==="24h")return D.h.filter(b=>b.t>now-(shift+1)*864e5&&b.t<=now-shift*864e5);
@@ -1006,14 +1016,29 @@ async function renderHist(){try{await renderHist0();}catch(e){window.showErr&&wi
 async function renderHist0(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<button data-r="${k}" class="${k===hRange?"on":""}">${l}</button>`).join("");
  const bins=histBins(hRange),A=agg(bins),u=hUnit;
  const days=hRange==="24h"?1:hRange==="7j"?7:hRange==="30j"?Math.max(1,bins.length):Math.max(1,bins.reduce((n,b)=>n+b.n,0));
- $("hs-k").textContent=kwh(A.k,A.k<100?1:0);$("hs-e").textContent=eur(A.cost);$("hs-avg").textContent=kwh(A.k/days,1)+" · "+eur(A.cost/days);
- if(hRange!=="12m"){const P=agg(histBins(hRange,1));$("hs-prev").innerHTML=P.k?delta(A.k,P.k,""):"<span class='mu xs'>pas de données</span>";}else $("hs-prev").innerHTML="<span class='mu xs'>—</span>";
- $("hs-split").innerHTML=hcSplitHtml(A,days);
+ const t0=startOfDay(),E=u==="e",V=o=>E?o.cost:o.k,N={"24h":"24 heures","7j":"7 jours","30j":"30 jours","12m":"12 mois"}[hRange];segOn("seg-unit","u",u);
+ $("dc-title").textContent=(E?"Coût sur ":"Consommation sur ")+N;$("hs-big").textContent=E?eur(A.cost,A.cost<1000?2:0):kwh(A.k,A.k<100?1:0);$("hs-sub").textContent=E?kwh(A.k,A.k<100?1:0):eur(A.cost,A.cost<1000?2:0);
+ // comparaison sur des journées complètes uniquement (aujourd'hui exclu)
+ {let h="";if(hRange==="24h"){const h0=new Date().setMinutes(0,0,0),H=k=>agg(D.h.filter(b=>b.t>=h0-(k+1)*864e5&&b.t<h0-k*864e5));h=say(V(H(0)),V(H(1)),"que les 24 h précédentes");}
+  else if(hRange!=="12m"){const n=hRange==="7j"?7:30,C=agg(bins.filter(b=>b.t<t0)),P=agg(histBins(hRange,1).filter(b=>b.t<addDays(t0,-n)));h=C.n&&P.n>=C.n*.8?say(V(C),V(P),n===7?"que la semaine précédente":"que les 30 jours précédents"):"";}
+  $("hs-say").innerHTML=h||`<span class="mu">${E?eur(A.cost/days):kwh(A.k/days,1)} par jour en moyenne</span>`;}
+ renderHcCard(A,days);if(D.at)setTimeout(tarOnce,800);{const W=talon();$("r-talon").textContent=W!=null?"veille "+Math.round(W)+" W":"";const L=lastSim,cu=cfg().type;if(L){const o=[...L.opts].sort((a,b)=>a.yr-b.yr)[0];$("r-tar").innerHTML=o.id===cu?`<span class="gn">déjà au moins cher</span>`:o.name+" moins cher";}}
  renderDayCost();
- const pc=$("card-power");if(hRange==="24h"||hRange==="7j"){pc.hidden=false;await renderPower(hRange==="24h"?"24h":"7d",hRange==="24h"?"5m":"30m");}else pc.hidden=true;}
+ const pc=$("card-power");pc.hidden=!(hRange==="24h"||hRange==="7j");if(!pc.hidden&&pc.open)await renderPower(hRange==="24h"?"24h":"7d",hRange==="24h"?"5m":"30m");}
+// part des heures creuses et seuil de rentabilité, en une carte
+function renderHcCard(o,days){const el=$("card-hc"),c=cfg(),G=hcGain(o,c);el.hidden=c.type==="BASE";if(el.hidden)return;
+ if(!G){el.innerHTML=`<span class="cap">Répartition par période</span>`+splitBar(o,hUnit);return;}
+ const s=G.S.s*100,p=G.share*100,ok=G.share>=G.S.s,ya=(G.gain/days)*365-G.S.aboDiff*12,ev=evCalc(c),evg=ev?ev.wall*(G.S.b-(ev.fHC*G.S.hc+(1-ev.fHC)*G.S.hp)):0,f=v=>`${eur(Math.abs(v),0)} ${v>=0?"de moins":"de plus"}`;
+ el.innerHTML=`<div class="now" style="align-items:center"><span style="font-size:.94rem">Part en heures creuses</span><b class="${ok?"gn":"rd"}" style="font-size:1.25rem">${Math.round(p)} %</b></div>
+  <div class="thb"><em style="${s<50?`left:${s}%`:`right:${100-s}%`}">rentable dès ${nf(s,1)} %</em><i class="t" style="left:${s}%"></i><div class="mbar"><i style="width:${p}%;background:${KM.hc.c}"></i><i style="flex:1;background:${KM.hp.c}"></i></div></div>
+  <div class="cap">Sur un an, ${f(ya)} qu'en option Base${ev?` (${f(ya+evg)} avec la Tesla)`:""}.</div>`;}
+let tarBusy=false;
+// calcule une fois la meilleure option tarifaire pour l'afficher dans la liste
+async function tarOnce(){if(lastSim||tarBusy)return;tarBusy=true;try{await loadTempoCal();const b=await simBins(365);if(b.length)await ensureTempo(b[0].t,Date.now());const L=simulate(b,cfg());if(L){lastSim=L;if(view==="hist")renderHist();}}catch(e){}}
+$("card-power").addEventListener("toggle",e=>{if(e.target.open)renderHist();});
 function renderDayCost(){const c=cfg(),t0=startOfDay(),m=hRange==="12m",hh=hRange==="24h",u=hUnit,E=u==="e";
  let bins=hh?histBins("24h"):m?histBins("12m"):D.d.filter(b=>b.t>=addDays(t0,-(hRange==="30j"?29:6)));bins=bins.filter(b=>b.k>0);
- $("dc-title").textContent=(E?"Coût":"Consommation")+" par "+(hh?"heure":m?"mois":"jour");
+ $("d-tbl-t").textContent="Détail par "+(hh?"heure":m?"mois":"jour");
  if(!bins.length){$("dc-tbl").innerHTML="";$("dc-avg").textContent="";if(charts["c-dcost"]){charts["c-dcost"].destroy();delete charts["c-dcost"];}return;}
  const V=(o,k)=>(E?o.c:o.s)[k]||0,T=o=>E?o.cost:o.k;
  const keys=KORDER.filter(k=>bins.some(b=>V(b,k)>0)),lab=b=>hh?p2(new Date(b.t).getHours())+"h":m?MO[new Date(b.t).getMonth()]:fmtD(b.t);
@@ -1023,7 +1048,7 @@ function renderDayCost(){const c=cfg(),t0=startOfDay(),m=hRange==="12m",hh=hRang
  mk("c-dcost",{type:"bar",data:{labels:bins.map(lab),datasets:stackSets(bins,u)},options:o,plugins:[totPlug]});
  const A=agg(bins),nd=hh?1:m?Math.max(1,bins.reduce((n,b)=>n+b.n,0)):bins.filter(b=>b.t<t0).length||1,full=hh||m?A:agg(bins.filter(b=>b.t<t0));
  const fv=v=>E?eur(v):kwh(v,v<10?2:1);
- $("dc-avg").textContent=hh?"total "+fv(T(A))+" sur 24 h":"moy. "+fv(T(full)/nd)+" / jour";
+ $("dc-avg").textContent=hh?"":fv(T(full)/nd)+" / jour";
  // part des heures creuses (en kWh) et seuil de rentabilité HP/HC
  const hcK=Object.keys(KM).filter(k=>/hc$/i.test(k)),hpK=Object.keys(KM).filter(k=>/hp$/i.test(k)),S=hcSeuil(c);
  const share=o=>{const a=hcK.reduce((n,k)=>n+(o.s[k]||0),0),b=hpK.reduce((n,k)=>n+(o.s[k]||0),0);return a+b>0?a/(a+b):null;};
@@ -1696,11 +1721,11 @@ function tzInit(){$("tz-amp").addEventListener("click",e=>{const b=e.target.clos
  $("tzc-per").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tzPer=b.dataset.p;try{localStorage.setItem("teleinfo_tzper",tzPer);}catch(_){}renderTzChart();});}
 
 let view="home";
-function go(v,sub){if(v==="elec")v=lastElec;if(ELEC.includes(v)){lastElec=v;try{localStorage.setItem("teleinfo_elecsub",v);}catch(e){}}view=v;$("btn-set").classList.toggle("on",v==="set");document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
- const isEl=ELEC.includes(v);$("elec-seg").hidden=!isEl;$("elec-seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+function go(v,sub){if(v==="elec")v="hist";view=v;setTitle();$("btn-set").classList.toggle("on",v==="set");document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+ const isEl=ELEC.includes(v);
  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(b.dataset.v==="elec"&&isEl)));if(v==="set")setTimeout(()=>setSub(sub||"home"),0);
  try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo(0,0);renderView();}
-function renderView(fromRefresh){try{if(view==="home")renderHome();else if(view==="hist"){renderHome();renderHist();}else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh){fillForm();if(setCur==="home")renderSetHome();}else if(view==="gaz")renderGaz();else if(view==="tesla"&&!fromRefresh)renderTesla();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
+function renderView(fromRefresh){try{setTitle();if(view==="home")renderHome();else if(view==="hist"){renderHome();renderHist();}else if(view==="ana")renderAna();else if(view==="eco"){if(!fromRefresh)renderEco();}else if(view==="set"&&!fromRefresh){fillForm();if(setCur==="home")renderSetHome();}else if(view==="gaz")renderGaz();else if(view==="tesla"&&!fromRefresh)renderTesla();}catch(e){console.error(e);window.showErr&&window.showErr("Affichage "+view+" : "+e.message+(e.stack?"\n"+String(e.stack).split("\n").slice(0,3).join("\n"):""));}}
 
 /* ================= Démarrage ================= */
 async function fullRefresh(){const btn=$("btn-refresh");btn.classList.add("spin");try{isoAt=0;D.peak=null;evPw=null;tzData=null;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();
@@ -1733,17 +1758,17 @@ async function init(){
  FORM.forEach(([id])=>$(id)&&$(id).addEventListener("change",onCfg));
  $("tabbar").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
  $("seg-range").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hRange=b.dataset.r;localStorage.setItem("teleinfo_hrange",hRange);renderHist();});
- $("seg-tunit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tUnit=b.dataset.u;$("seg-tunit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderHome();});
+ $("seg-tunit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tUnit=b.dataset.u;try{localStorage.setItem("teleinfo_tunit",tUnit);}catch(_){}renderHome();});
  $("seg-tcmp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tCmp=b.dataset.c;try{localStorage.setItem("teleinfo_tcmp",tCmp);}catch(_){}renderHome();});
- $("seg-unit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hUnit=b.dataset.u;$("seg-unit").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderHist();});
+ $("seg-unit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;hUnit=b.dataset.u;try{localStorage.setItem("teleinfo_hunit",hUnit);}catch(_){}renderHist();});
  $("seg-sim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;simDays=+b.dataset.d;localStorage.setItem("teleinfo_simdays",simDays);renderEco();});
  $("hcv-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hd)hcvDays=+b.dataset.hd;if(b.dataset.hs)hcvStep=+b.dataset.hs;updateHcv();});
  $("d-hcv").addEventListener("toggle",e=>{if(e.target.open)updateHcv();});
  $("btn-refresh").onclick=fullRefresh;$("btn-set").onclick=()=>go("set");
- $("elec-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
+ $("v-hist").addEventListener("click",e=>{const b=e.target.closest("button.rw");if(b)go(b.dataset.v);});document.querySelectorAll(".back").forEach(b=>b.onclick=()=>go("hist"));qInit();
  $("v-set").addEventListener("click",e=>{const it=e.target.closest(".setit");if(it){setSub(it.dataset.sub);return;}if(e.target.closest(".setback"))setSub("home");});
  document.addEventListener("click",e=>{const a=e.target.closest(".go-set");if(a){e.preventDefault();go("set",a.dataset.sub);}});
- $("ov-gaz").onclick=()=>go("gaz");$("ov-tesla").onclick=()=>go("tesla");$("b-sync").onclick=async()=>{SYNC.msg="…";await syncPull();syncPush();};aiInit();gzInit();tzInit();promoInit();renderPromoAlert();loadGzDb().then(()=>gzHome()).catch(()=>{});
+ $("ov-gaz").onclick=()=>go("gaz");$("ov-tesla").onclick=()=>go("tesla");$("b-sync").onclick=async()=>{SYNC.msg="…";await syncPull();syncPush();};aiInit();gzInit();tzInit();promoInit();renderPromoAlert();loadGzDb().then(()=>{if(view==="home"&&RAW.h.length)renderHome();else gzHome();}).catch(()=>{});
  // tirer vers le bas pour rafraîchir
  const ptr=$("ptr");let pY=null,pD=0;
  addEventListener("touchstart",e=>{pY=!document.body.classList.contains("ai-on")&&window.scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;pD=0;},{passive:true});
@@ -1754,12 +1779,12 @@ async function init(){
  $("b-test").onclick=testInflux;$("b-dethc").onclick=()=>detectHC(true);$("b-tarifs").onclick=fetchTarifs;$("b-raw").onclick=rawRead;
  $("b-copy").onclick=()=>{const t=$("raw-pre").textContent;if(!t){toast("Touchez d'abord « Lire InfluxDB »");return;}copyText(t);};
  const h=(location.hash||"").slice(1);if(["home","hist","ana","eco","tesla","set","gaz"].includes(h))view=h;
- {const isEl=ELEC.includes(view);if(isEl)lastElec=view;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+view);$("elec-seg").hidden=!isEl;$("elec-seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===view||(b.dataset.v==="elec"&&isEl)));$("btn-set").classList.toggle("on",view==="set");if(view==="set")setTimeout(()=>setSub("home"),0);}
+ {const isEl=ELEC.includes(view);setTitle();document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+view);document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===view||(b.dataset.v==="elec"&&isEl)));$("btn-set").classList.toggle("on",view==="set");if(view==="set")setTimeout(()=>setSub("home"),0);}
  try{const sv=JSON.parse(localStorage.getItem("teleinfo_sub")||"null");if(sv){subscribedA=sv[0];subscribedVA=sv[1];}autoType=localStorage.getItem("teleinfo_autotype")||null;}catch(e){}
  loadCache();if(RAW.h.length||RAW.d.length){recost();$("upd").textContent="Données de "+fmtAt(RAW.at)+" · mise à jour…";renderView(true);}
  updateLive();updateTempoCard();
  if(cfg().rawType==="AUTO"){const b=autoType;await detectContract(true);if(autoType!==b&&RAW.h.length){recost();renderView(true);}}
- await refreshCore();syncPull();if(view==="eco")renderEco();
+ await refreshCore();await updateLive().catch(()=>{});renderView(true);syncPull();if(view==="eco")renderEco();
  setTimeout(async()=>{const last=+localStorage.getItem("teleinfo_hcdetect")||0;if(Date.now()-last>864e5){localStorage.setItem("teleinfo_hcdetect",String(Date.now()));await detectHC(false);}},5000);
  const live=f=>()=>{if(!document.hidden)f();};
  setInterval(live(updateLive),10000);
