@@ -484,7 +484,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <div class="card form">
     <div class="h2">Objectif & affichage</div>
     <div class="fg"><label>Budget mensuel électricité (€, abonnement inclus) — 0 = aucun</label><input id="f-budget" inputmode="decimal"></div>
-    <div class="fg"><label>Carte Tempo sur l'accueil</label><select id="f-showtempo"><option value="auto">Auto (si contrat Tempo)</option><option value="1">Toujours</option><option value="0">Jamais</option></select></div>
+    <div class="fg"><label>Carte Tempo sur l'accueil</label><select id="f-showtempo"><option value="auto">Avec un contrat Tempo</option><option value="0">Jamais</option></select></div>
   </div>
   <details class="card" id="d-hcv">
     <summary>Vérifier mes plages HC</summary>
@@ -676,7 +676,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="22-12-2026e";
+const APPV="22-12-2026f";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -731,7 +731,7 @@ const FORM=[["f-url","influxUrl","s"],["f-db","influxDb","s"],["f-meas","influxM
  ["f-hc","hcRanges","s"],["f-hc-ete","hcRangesEte","s"],["f-hc-tempo","hcTempo","s"],["f-tmode","tarifMode","s"],["f-kva","kva","s"],["f-bhc","bleuHC","n"],["f-bhp","bleuHP","n"],["f-whc","blancHC","n"],["f-whp","blancHP","n"],["f-rhc","rougeHC","n"],["f-rhp","rougeHP","n"],["f-budget","budget","n"],["f-evkm","evKm","n"],["f-evdaily","evDaily","n"],["f-evaway","evAway","n"],["f-evcons","evCons","n"],["f-evamp","evAmp","n"],["f-eveff","evEff","n"],["f-evstart","evStart","s"],["f-evmaxh","evMaxH","s"]];
 const CONN=new Set(["f-url","f-db","f-meas","f-user","f-pass"]);
 const num=v=>{const n=parseFloat(String(v).replace(",",".").replace(/\s/g,""));return isFinite(n)?n:0;};
-function fillForm(){const c={...DEF,...stored()};if(c.rawType)delete c.rawType;FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;e.value=t==="b"?(c[k]?"1":"0"):t==="n"?String(c[k]??0).replace(".",","):(c[k]??"");});
+function fillForm(){const c={...DEF,...stored()};if(c.showTempo==="1")c.showTempo="auto";if(c.rawType)delete c.rawType;FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;e.value=t==="b"?(c[k]?"1":"0"):t==="n"?String(c[k]??0).replace(".",","):(c[k]??"");});
  if(location.protocol==="https:"&&$("f-url"))$("f-url").value=ix().url; // adresse réellement utilisée
  $("tariffs-hint").textContent=c.tarifsUpdatedAt?"Dernière mise à jour : "+c.tarifsUpdatedAt:"";trvBox();hcHint();}
 function trvBox(){const c=cfg(),trv=c.tarifMode!=="CUSTOM";$("custom-prices").hidden=trv;const b=$("trv-box");if(!trv){b.innerHTML="";return;}const r=c.remise?` <span class="gn">(−${nf(c.remise,c.remise%1?1:0)} % HT)</span>`:"";
@@ -818,7 +818,7 @@ async function loadTempoCal(force){const at=+localStorage.getItem("teleinfo_temp
 async function tempoDay(w){try{const d=await getJSON(TEMPO_API+"/jourTempo/"+w);if(d&&d.dateJour){tempoCal[d.dateJour]=d.codeJour;saveTempoCal();}return d;}catch(e){return null;}}
 async function ensureTempo(from,to){const miss=[];for(let t=startOfDay(from)+12*36e5;t<=to;t=addDays(t,1)){const k=tKey(t);if(tempoCal[k]==null)miss.push(k);}
  await Promise.all(miss.slice(-40).map(k=>tempoDay(k)));}
-const showTempo=c=>c.showTempo==="1"||(c.showTempo!=="0"&&c.type==="TEMPO");
+const showTempo=c=>c.type==="TEMPO"&&c.showTempo!=="0"; // couleurs utiles seulement avec un contrat Tempo
 async function updateTempoCard(){const c=cfg(),card=$("c-tempo");if(!showTempo(c)){card.hidden=true;return;}card.hidden=false;
  const [a,b]=await Promise.all([tempoDay("today"),tempoDay("tomorrow")]);
  [[a,"tp-today"],[b,"tp-tom"]].forEach(([d,id])=>{const t=TC[d&&d.codeJour!=null?d.codeJour:0]||TC[0],el=$(id),col=COLK[d&&d.codeJour||0];el.className="tday "+t.c;el.querySelector(".c").textContent=t.l;
@@ -836,7 +836,7 @@ function recost(){const c=cfg();D.h=costify(RAW.h,c);D.d=costify(RAW.d,c);D.at=R
 const fmtAt=t=>new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
 let coreBusy=null;
 function refreshCore(){if(!coreBusy)coreBusy=(async()=>{const btn=$("btn-refresh");btn.classList.add("spin");
- try{const c=cfg();if(c.type==="TEMPO"){await loadTempoCal();await ensureTempo(addDays(Date.now(),-31),Date.now());}
+ try{const c=cfg();updateTempoCard();if(c.type==="TEMPO"){await loadTempoCal();await ensureTempo(addDays(Date.now(),-31),Date.now());}
   const t0=startOfDay(),dBack=RAW.d.length?2*864e5+(RAW.d[RAW.d.length-1].t-startOfDay(RAW.d[RAW.d.length-1].t)):0;
   const [h,d]=await Promise.all([incr(RAW.h,"1h",addDays(t0,-31),3*36e5),incr(RAW.d,"1d",addDays(t0,-400),dBack)]);
   if(h)RAW.h=h;if(d)RAW.d=d;if(h&&d){RAW.at=Date.now();saveCache();}
