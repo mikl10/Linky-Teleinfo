@@ -18,8 +18,8 @@ La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 |---|---|
 | **Accueil** | Coût du jour comparé à l'habitude (moyenne 7 jours) ou à hier, puissance en direct et prochaines heures creuses, fin de mois estimée (électricité + gaz), hier, recharge du soir, gaz sur 12 mois, couleur Tempo. |
 | **Électricité** | Une page (24 h, 7 jours, 30 jours, 12 mois) : total, comparaison, graphique, part d'heures creuses et seuil de rentabilité ; détail, puissance, mois et année, compteur à déplier. Puis **Habitudes et veille** (journée et semaine types, talon, saisons, puissance souscrite) et **Tarifs et économies** (comparateur d'options, pistes, gestes). |
-| **Gaz** | Dernier relevé, consommation par mois avec températures et événements, statistiques et hivers comparés, prix depuis 2020, comparatif d'offres, saisie des relevés. |
-| **Tesla** | Recharge de ce soir pour les km du jour, coût annuel et autonomie récupérée par nuit. |
+| **Gaz** | 12 derniers mois comparés à l'année précédente (€ ou kWh), dernier relevé et saisie, prix du kWh face au prix repère. À déplier : comparatif d'offres, tous les mois avec températures et événements, année par année, prix depuis 2020, relevés et statistiques. |
+| **Tesla** | Recharge de ce soir (créneau, coût, abonnement suffisant ou non), trajets sur 7 jours, 30 jours ou 12 mois. À déplier : détail de la recharge, coût annuel, autonomie par nuit, meilleure option, puissance souscrite. |
 | **⚙︎ Réglages** | Rubriques Électricité, Gaz, Véhicule électrique, Serveur et données, Assistant IA, À propos. |
 
 Les réglages sont **synchronisés dans InfluxDB** (tableau `app_settings`) et retrouvés automatiquement sur tous les appareils. Le mot de passe InfluxDB n'est jamais synchronisé, et la clé de l'assistant IA seulement si l'option est cochée.
