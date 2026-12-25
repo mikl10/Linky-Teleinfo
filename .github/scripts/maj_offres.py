@@ -53,7 +53,7 @@ def main():
     if source:
         texte = open(source, encoding="utf-8").read()
     else:
-        with urllib.request.urlopen(URL, timeout=90) as rep:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Linky-Teleinfo/1.0"}), timeout=90) as rep:
             texte = rep.read().decode("utf-8")
     maj, offres = lire(texte)
     six = [o for o in offres if o["k"] == 6]

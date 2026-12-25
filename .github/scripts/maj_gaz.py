@@ -74,7 +74,7 @@ def main():
     if len(sys.argv) > 1:
         octets = open(sys.argv[1], "rb").read()
     else:
-        with urllib.request.urlopen(URL, timeout=60) as r:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Linky-Teleinfo/1.0"}), timeout=60) as r:
             octets = r.read()
     rep = lire(octets)
     ancien = json.load(open("gaz.json", encoding="utf-8"))["rep"] if os.path.exists("gaz.json") else {}
