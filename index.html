@@ -7,7 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>/* barre d'état : choisie une seule fois, avant l'affichage. La changer ensuite décale la page sur iOS */if(matchMedia("(prefers-color-scheme: light)").matches)document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="default";</script>
+<script>/* barre d'état : choisie une seule fois, avant l'affichage. La changer ensuite décale la page sur iOS */if(matchMedia("(prefers-color-scheme: light)").matches)document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="default";
+if(navigator.standalone===true&&Math.min(screen.width,screen.height)<500){var R=document.documentElement;R.classList.add("sa");R.style.setProperty("--sh",Math.max(screen.width,screen.height)+"px");}
+/* hauteurs successives de la page, pour le diagnostic */window.HLOG=[[0,innerHeight]];addEventListener("resize",function(){var l=HLOG[HLOG.length-1];if(l[1]!==innerHeight&&HLOG.length<8)HLOG.push([Math.round(performance.now()),innerHeight]);});</script>
 <meta name="apple-mobile-web-app-title" content="Linky">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -53,7 +55,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .ib svg{width:20px;height:20px}.ib.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 html{touch-action:manipulation}
 /* seul #scr défile : la page elle-même reste immobile, sinon Safari iOS déplace parfois les barres fixes avec le contenu */
-html,body{height:100%;overflow:hidden}#scr{position:fixed;top:0;right:0;bottom:calc(0px - var(--vb,0px));left:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch}
+html,body{height:100%;overflow:hidden}#scr{position:fixed;top:0;right:0;bottom:0;left:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch}
 main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(140px + var(--sab)) calc(12px + var(--sal))}
 .view{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px}
@@ -113,7 +115,7 @@ details.card[open]>summary::after{transform:rotate(-90deg)}
 details.card[open]>summary{margin-bottom:12px}
 pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;background:var(--bg);border-radius:10px;padding:10px;margin-top:10px}
 /* barre flottante « verre » + bouton assistant rond aligné à droite */
-:root{--gbw:min(100vw - 24px - var(--sal) - var(--sar),540px);--gx:calc((100vw - var(--gbw))/2);--gy:calc(max(12px,calc(var(--sab) - 8px)) - var(--vb,0px));--gbg:rgba(30,35,43,.6);--gbd:rgba(255,255,255,.14);--ghi:rgba(255,255,255,.22);--gon:rgba(255,255,255,.12);--gsh:0 10px 30px rgba(0,0,0,.45)}
+:root{--gbw:min(100vw - 24px - var(--sal) - var(--sar),540px);--gx:calc((100vw - var(--gbw))/2);--gy:max(12px,calc(var(--sab) - 8px));--gbg:rgba(30,35,43,.6);--gbd:rgba(255,255,255,.14);--ghi:rgba(255,255,255,.22);--gon:rgba(255,255,255,.12);--gsh:0 10px 30px rgba(0,0,0,.45)}
 .tabbar,#ai-fab{background:var(--gbg);-webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%);border:1px solid var(--gbd);box-shadow:inset 0 1px 0 var(--ghi),var(--gsh)}
 .tabbar{position:fixed;left:var(--gx);width:calc(var(--gbw) - 72px);bottom:var(--gy);height:62px;z-index:30;display:flex;padding:5px;border-radius:31px}
 .tabbar::before{content:"";position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:26px;background:var(--gon);transform:translateX(calc(var(--ti,0)*100%));transition:transform .32s cubic-bezier(.3,.9,.3,1),opacity .2s;opacity:0}
@@ -125,7 +127,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .tabbar button.on{color:var(--ye)}
 #ptr{position:fixed;left:50%;top:calc(58px + var(--sat));z-index:25;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--card2);border:1px solid var(--bd);display:grid;place-items:center;opacity:0;transform:translateY(-30px);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #ptr svg{width:20px;height:20px;transition:transform .2s}#ptr.ready svg{transform:rotate(180deg)}#ptr.busy svg{animation:sp .8s linear infinite}
-#toast{position:fixed;left:50%;bottom:calc(86px + var(--sab) - var(--vb,0px));transform:translateX(-50%) translateY(20px);background:#2b313b;color:#fff;padding:9px 16px;border-radius:999px;font-size:.85rem;opacity:0;transition:.25s;pointer-events:none;z-index:40}
+#toast{position:fixed;left:50%;bottom:calc(86px + var(--sab));transform:translateX(-50%) translateY(20px);background:#2b313b;color:#fff;padding:9px 16px;border-radius:999px;font-size:.85rem;opacity:0;transition:.25s;pointer-events:none;z-index:40}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .skel{color:var(--mu);font-size:.85rem;padding:8px 0}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}.cc{height:250px}}
@@ -201,7 +203,9 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}.kv b{display:block;font-size:1.05rem}.kv span{font-size:.76rem;color:var(--mu)}.pn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.pn div{background:var(--card2);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;font-size:.86rem}.card.warn{border-color:var(--or)}
 #tz-det[hidden]+details>summary{border-top:0}.setsub>.card+.card{margin-top:14px}#tz-conn p{margin:0 0 8px}.nvb{text-align:right;min-height:44px;color:var(--rd)}.nvb b{display:block}.nvb span::after{content:" ▾"}.nvb[aria-expanded=true] span::after{content:" ▴"}.list li.nvp{display:block;padding:4px 0 14px}.list li.nvp[hidden]{display:none}.nvp .tzc-cc{margin:8px 0}.nvp .nvt{margin-top:8px;line-height:1.5}.nvp .nvt b{color:var(--tx)}.nvp .nvt b.rd{color:var(--rd)}.nvc{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.nvc button{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--bd);background:var(--card2);color:var(--mu);font-size:.82rem}.nvc button.on{color:var(--tx);border-color:var(--ye);font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--or);border-radius:14px;padding:8px 14px;font-size:.88rem}.demo[hidden]{display:none}.demo button{color:var(--ye);font-weight:600;min-height:40px;flex:none}
-.abn{font-size:.78rem;color:var(--mu);margin-top:4px}.abn:empty{display:none}#vprobe{position:fixed;top:0;bottom:0;left:0;width:0;box-sizing:border-box;padding-top:var(--sat);visibility:hidden;pointer-events:none}html{height:calc(100% + var(--vb,0px))}</style>
+.abn{font-size:.78rem;color:var(--mu);margin-top:4px}.abn:empty{display:none}/* iPhone, app de l'écran d'accueil : au lancement, iOS donne une page trop courte de la hauteur de la barre d'état et ne dessine rien dessous.
+   Il ne l'agrandit que si le document fait toute la hauteur de l'écran, dès le premier affichage. --sh : hauteur de l'écran (script en tête) */
+html.sa{height:100vh;height:max(100vh,min(var(--sh),calc(100% + env(safe-area-inset-top))))}html.sa body{height:100%}</style>
 </head>
 <body>
 <div id="scr">
@@ -749,7 +753,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
   <div id="ai-msgs"></div>
   <form id="ai-form"><textarea id="ai-in" rows="1" placeholder="Votre question…" enterkeyhint="send"></textarea><button class="btn pri" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
 </div>
-<div id="vprobe"></div><div id="toast"></div>
+<div id="toast"></div>
 <div id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="#f5b70a" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v14M6 12l6 6 6-6"/></svg></div>
 
 <script>
@@ -758,7 +762,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="25-12-2026j";
+const APPV="25-12-2026k";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1571,7 +1575,7 @@ async function aiSend(q){q=(q||"").trim();if(!q||aiBusy)return;if(!aiReady()){ai
  catch(e){aiMsgs.push({role:"assistant",content:"⚠ "+e.message,err:true});}
  finally{aiBusy=false;aiRender();}}
 function aiGrow(){const t=$("ai-in");t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px";}
-function aiFit(){const s=$("ai"),v=window.visualViewport;if(!s||s.hidden||!v)return;s.style.height=v.height+(vbPx&&Math.abs(v.height-$("vprobe").getBoundingClientRect().height)<2?vbPx:0)+"px";s.style.top=v.offsetTop+"px";}
+function aiFit(){const s=$("ai"),v=window.visualViewport;if(!s||s.hidden||!v)return;s.style.height=v.height+"px";s.style.top=v.offsetTop+"px";}
 function aiOpen(){const s=$("ai");s.hidden=false;document.body.classList.add("ai-on");$("ai-sub").textContent=aiReady()?aiP().n.replace(/ \(.*\)/,"")+" · "+aiModel():"non configuré";aiFit();aiRender();}
 function aiClose(){$("ai").hidden=true;document.body.classList.remove("ai-on");}
 function aiInit(){$("ai-fab").onclick=aiOpen;$("ai-close").onclick=aiClose;$("ai-clear").onclick=()=>{aiMsgs=[];aiRender();};
@@ -2387,16 +2391,15 @@ function renderView(fromRefresh){try{setTitle();if(view==="home")renderHome();el
 async function fullRefresh(){const btn=$("btn-refresh");btn.classList.add("spin");try{isoAt=0;D.peak=null;evPw=null;tzData=null;tlAt=0;tlSAt=0;localStorage.removeItem("teleinfo_peak");simCache={};updateLive();updateTempoCard();
  const gz=loadGzDb().then(()=>{gzDbAt=Date.now();gzHome();if(view==="gaz"||view==="gzo")renderGaz();}).catch(()=>{});
  await refreshCore();await gz;await syncPull();if(view==="eco")await renderEco();if(view==="tesla")await renderTesla();checkUpdate(false);toast("Actualisé");}finally{btn.classList.remove("spin");}}
-// iOS 26 : sur l'écran d'accueil, la page est parfois plus courte que l'écran, de la hauteur de la barre d'état.
-// On mesure ce manque et on prolonge la page d'autant (--vb) ; 0 partout ailleurs.
-let vbPx=0;function vbFix(){const p=$("vprobe"),H=p.getBoundingClientRect().height,sat=parseFloat(getComputedStyle(p).paddingTop)||0,g=screen.height-H,ok=navigator.standalone===true&&innerWidth===screen.width&&screen.height>screen.width&&sat>10&&g>10&&g<=sat+2;
- vbPx=ok?Math.round(g):0;document.documentElement.style.setProperty("--vb",vbPx+"px");}
+// mesures de l'écran, pour le diagnostic
+function scrTxt(){const d=document.createElement("div"),m=h=>{d.style.height=h;return Math.round(d.getBoundingClientRect().height);};d.style.cssText="position:fixed;top:0;left:0;width:0;visibility:hidden";document.body.append(d);
+ const t=`${screen.width} × ${screen.height}, page ${innerWidth} × ${innerHeight}<br><span class="xs mu">vh ${m("100vh")} · lvh ${m("100lvh")} · dvh ${m("100dvh")} · document ${document.documentElement.offsetHeight} · marges ${m("env(safe-area-inset-top)")}/${m("env(safe-area-inset-bottom)")}<br>${HLOG.map(x=>x[1]+" à "+nf(x[0]/1000,1)+" s").join(", ")}</span>`;d.remove();return t;}
 function renderAbout(){const a=$("about");if(!a)return;a.innerHTML=`<li><span>Version</span><span><b class="ye">${APPV}</b></span></li>
  <li><span>Adresse</span><span style="word-break:break-all">${location.origin+location.pathname}</span></li>
  <li><span>Fichier du</span><span>${(()=>{const d=new Date(document.lastModified);return isNaN(d)?document.lastModified:d.toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});})()}</span></li>
  <li><span>Graphiques</span><span>${window.Chart?"Chart.js "+Chart.version+" ✓":"<b class='rd'>non chargés</b>"}</span></li>
  <li><span>Mode</span><span>${matchMedia("(display-mode: standalone)").matches||navigator.standalone?"app écran d'accueil":"navigateur"}</span></li>
- <li><span>Écran</span><span>${screen.width} × ${screen.height}, page ${innerWidth} × ${innerHeight}${vbPx?`, prolongée de ${vbPx}`:""}</span></li>
+ <li><span>Écran</span><span>${scrTxt()}</span></li>
  <li><span>Dernière ouverture</span><span>${loadTiming()}</span></li>`;}
 // temps de chargement : attente du serveur (réseau) vs affichage (page) — pour diagnostiquer la page blanche
 function loadTiming(){try{const n=performance.getEntriesByType("navigation")[0];if(!n)return "—";const f=v=>v>=1000?nf(v/1000,1)+" s":Math.round(v)+" ms";
@@ -2412,7 +2415,7 @@ function copyText(t){try{if(navigator.clipboard&&window.isSecureContext){navigat
 function copyFallback(t){const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px";document.body.appendChild(ta);
  ta.focus();ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();toast(ok?"Copié ✓":"Copie impossible : sélectionnez le texte à la main");}
 async function init(){
- LIGHT.addEventListener&&LIGHT.addEventListener("change",()=>{chartTheme();renderView(true);});vbFix();["resize","orientationchange","pageshow"].forEach(e=>addEventListener(e,()=>setTimeout(vbFix,60)));setTimeout(vbFix,800);setTimeout(vbFix,2500);
+ LIGHT.addEventListener&&LIGHT.addEventListener("change",()=>{chartTheme();renderView(true);});
  renderAbout();$("b-upd").onclick=()=>checkUpdate(true);setTimeout(()=>checkUpdate(false),3000);
  renderGestes();fillForm();
  FORM.forEach(([id])=>$(id)&&$(id).addEventListener("change",onCfg));
