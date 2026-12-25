@@ -751,7 +751,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="25-12-2026h";
+const APPV="25-12-2026i";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1673,22 +1673,28 @@ function gzDiagLines(){const L=[],f=t=>new Date(t).toLocaleDateString("fr-FR"),t
  L.push(`Offres comparées : ${gzAlts().length}`);return L;}
 // prix repère d'un mois ; un mois manquant au milieu de la série reprend le dernier prix connu
 function gzRep(key){const id=Math.floor(key/12)+"-"+p2(key%12+1);if(GZ_REP[id])return GZ_REP[id];const ks=Object.keys(GZ_REP).sort(),i=ks.findIndex(k=>k>id);return i>0?GZ_REP[ks[i-1]]:GZ.prix;}
-function gzCalc(){const coef=GZ.coef||11.2,r=[...GZ.rel].sort((a,b)=>a.t-b.t),iv=[];
- for(let i=1;i<r.length;i++){const d=(r[i].t-r[i-1].t)/864e5,m3=r[i].idx-r[i-1].idx;if(d<=0||m3<0)continue;const k=m3*coef;iv.push({a:r[i-1].t,b:r[i].t,d,m3,k,e:k*GZ.prix,ab:(GZ.abo||0)/365*d});}
- const mo={};iv.forEach(x=>{const kd=x.k/x.d;for(let t=x.a;t<x.b;t+=864e5){const f=Math.min(1,(x.b-t)/864e5),dt=new Date(t),key=dt.getFullYear()*12+dt.getMonth();const o=mo[key]||(mo[key]={key,k:0,days:0});o.k+=kd*f;o.days+=f;}});
+// 12 derniers mois complets et consécutifs (le mois en cours n'est pas compté)
+const gzPlein=m=>m.grdf||m.days>=new Date(Math.floor(m.key/12),m.key%12+1,0).getDate()-1;
+function gz12(M){const f=M.filter(gzPlein),l=f.slice(-12);return l.length===12&&l[11].key-l[0].key===11?l:null;}
+function gzCalc(){const coef=GZ.coef||11.2,r=[...GZ.rel].sort((a,b)=>a.t-b.t),iv=[];let R=r;
+ // l'index de fin du dernier mois GRDF fait le lien avec le premier relevé saisi ensuite
+ if(GZI.length){const g=GZI[GZI.length-1],d=new Date(g.t),t=new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),x=r.find(z=>z.t>t);if(g.i1>0&&x&&x.idx>=g.i1)R=[...r.filter(z=>z.t<t),{t,idx:g.i1},...r.filter(z=>z.t>t)];}
+ for(let i=1;i<R.length;i++){const d=(R[i].t-R[i-1].t)/864e5,m3=R[i].idx-R[i-1].idx;if(d<=0||m3<0)continue;const k=m3*coef;iv.push({a:R[i-1].t,b:R[i].t,d,m3,k,e:k*GZ.prix,ab:(GZ.abo||0)/365*d});}
+ // avant le contrat actuel : prix repère du mois, comme pour l'historique GRDF
+ const mo={},t0=gzDate(GZ.mens&&GZ.mens.deb)||0;iv.forEach(x=>{const kd=x.k/x.d;for(let t=x.a;t<x.b;t+=864e5){const f=Math.min(1,(x.b-t)/864e5),dt=new Date(t),key=dt.getFullYear()*12+dt.getMonth();const o=mo[key]||(mo[key]={key,k:0,e:0,days:0});o.k+=kd*f;o.e+=kd*f*(t+f*864e5<=t0?gzRep(key):GZ.prix);o.days+=f;}});
  GZI.forEach(m=>{const d=new Date(m.t),key=d.getFullYear()*12+d.getMonth();mo[key]={key,k:m.kwh,m3:m.m3,days:new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),grdf:true};});
  const pm=gzRep;
- const months=Object.values(mo).sort((a,b)=>a.key-b.key).map(o=>({...o,e:o.k*(o.grdf?pm(o.key):GZ.prix),ab:(GZ.abo||0)/365*o.days,lab:MO[o.key%12]+" "+String(Math.floor(o.key/12)).slice(2)}));
+ const months=Object.values(mo).sort((a,b)=>a.key-b.key).map(o=>({...o,e:o.grdf?o.k*pm(o.key):o.e,ab:(GZ.abo||0)/365*o.days,lab:MO[o.key%12]+" "+String(Math.floor(o.key/12)).slice(2)}));
  const now=Date.now(),y0=now-365*864e5;let k365=0,d365=0;iv.forEach(x=>{const a=Math.max(x.a,y0),b=Math.min(x.b,now);if(b>a){const d=(b-a)/864e5;k365+=x.k/x.d*d;d365+=d;}});
  const kAll=iv.reduce((n,x)=>n+x.k,0),dAll=iv.reduce((n,x)=>n+x.d,0);
  let last=iv[iv.length-1]||null;
  if(GZI.length){const g=GZI[GZI.length-1],d=new Date(g.t),b=new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),dd=(b-g.t)/864e5;
   if(!last||b>=last.b)last={a:g.t,b,d:dd,m3:g.m3,k:g.kwh,e:g.kwh*GZ.prix,ab:(GZ.abo||0)/365*dd,grdf:true};
-  const lk=months[months.length-1].key,l12=months.filter(m=>m.key>lk-12);if(l12.length===12){k365=l12.reduce((n,m)=>n+m.k,0);d365=365;}}
+  const l12=gz12(months);if(l12){k365=l12.reduce((n,m)=>n+m.k,0);d365=365;}}
  return{r,iv,months,last,coef:GZI.length?GZI[GZI.length-1].coef||coef:coef,k365,d365,kAll,dAll,full:d365>=330};}
 function gzYear(G){let k=null,how="";
  if(GZ.an>0){k=GZ.an;how="saisie";}
- else if(G.full){k=G.k365*365/G.d365;how=GZI.length?"12 derniers mois GRDF":"12 derniers mois de relevés";}
+ else if(G.full){k=G.k365*365/G.d365;how=GZI.length?"12 derniers mois":"12 derniers mois de relevés";}
  else{const R=GZ.ref,ra=R&&gzDate(R.a),rb=R&&gzDate(R.b);
   if(ra&&rb&&rb>ra&&R.kwh>0){k=R.kwh/gzShare(ra,rb+864e5);how=`estimée sur ${nf(R.kwh,0)} kWh du ${new Date(ra).toLocaleDateString("fr-FR")} au ${new Date(rb).toLocaleDateString("fr-FR")}, selon la saison`;}
   else if(G.dAll){let sh=0;G.iv.forEach(x=>sh+=gzShare(x.a,x.b));k=sh>.02?G.kAll/sh:G.kAll/G.dAll*365;how="estimée sur vos relevés, selon la saison";}}
@@ -1732,21 +1738,21 @@ function renderGzHist(){const labs=[],keys=[];const fin=Object.keys(GZ_REP).sort
  $("gz-histsum").innerHTML=`<div class="tz-stats" style="text-align:center"><div><b class="gn">${nf(mn[1]*100,1)} c</b><span class="xs mu">plus bas · ${nm(mn[0])}</span></div><div><b class="rd">${nf(mx[1]*100,1)} c</b><span class="xs mu">plus haut · ${nm(mx[0])}</span></div><div><b>${y12?(last[1]>=y12?"+":"−")+Math.round(Math.abs(last[1]/y12-1)*100)+" %":"—"}</b><span class="xs mu">sur 12 mois</span></div></div>`;}
 // case « Gaz · 12 mois » de l'accueil
 function gzHome(){const el=$("gz-home");if(!el)return;try{renderMens("gz");}catch(e){console.warn("mensualités",e);}const G=gzCalc();
- if(G.months.length>=2){const ms=G.months.slice(-12),pv=G.months.slice(-24,-12),k=ms.reduce((n,m)=>n+m.k,0),e=ms.reduce((n,m)=>n+m.e,0)+(GZ.abo||0)*ms.length/12,kp=pv.reduce((n,m)=>n+m.k,0);
+ if(G.months.length>=2){const ms=gz12(G.months)||G.months.slice(-12),i0=G.months.indexOf(ms[0]),pv=G.months.slice(Math.max(0,i0-12),i0),k=ms.reduce((n,m)=>n+m.k,0),e=ms.reduce((n,m)=>n+m.e,0)+(GZ.abo||0)*ms.length/12,kp=pv.reduce((n,m)=>n+m.k,0);
   el.innerHTML=`<div class="val">${nf(k,0)} <small>kWh</small></div>`+(GZ.prix?`<div class="eur">≈ ${eur(e,0)}/an</div>`:"")+(pv.length===12?`<div class="cmp">${delta(k,kp,"vs an passé")}</div>`:`<div class="cmp mu">${ms[0].lab} → ${ms[ms.length-1].lab}</div>`)+(GZ.prix&&GZ.abo?`<div class="cmp mu">${abnTxt(true,0,GZ.abo*ms.length/12)}</div>`:"");return;}
  el.innerHTML=`<div class="val">--</div><div class="cmp mu">Importez l'historique GRDF (⚙︎ Réglages › Gaz) ou saisissez des relevés.</div>`;}
 let gzDbAt=0;
 // carte principale : 12 derniers mois comparés aux 12 précédents
-function renderGz12(G){const by={};G.months.forEach(m=>by[m.key]=m);const last=G.months[G.months.length-1].key,ks=[...Array(12).keys()].map(i=>last-11+i).filter(k=>k>=G.months[0].key),ms=ks.map(k=>by[k]||{k:0,e:0,ab:0,lab:MO[k%12]+" "+String(Math.floor(k/12)).slice(2)}),pv=ks.map(k=>by[k-12]||null);
- const eOk=ms.some(m=>m.e>0),E=gUnit==="e"&&eOk,V=m=>E?m.e+m.ab:m.k,sum=f=>ms.reduce((n,m)=>n+f(m),0),k=sum(m=>m.k),e=sum(m=>m.e+m.ab);
- segOn("seg-gunit","u",E?"e":"k");$("gz-ptit").textContent=ks.length===12?"12 derniers mois":`Depuis ${ms[0].lab}`;
+function renderGz12(G){const by={};G.months.forEach(m=>by[m.key]=m);const L12=gz12(G.months),fin=G.months[G.months.length-1].key,last=L12?L12[11].key:fin,np=fin-last,ks=[...Array(12+np).keys()].map(i=>last-11+i).filter(k=>k>=G.months[0].key),ms=ks.map(k=>by[k]||{k:0,e:0,ab:0,lab:MO[k%12]+" "+String(Math.floor(k/12)).slice(2)}),pv=ks.map(k=>by[k-12]||null);
+ const eOk=ms.some(m=>m.e>0),E=gUnit==="e"&&eOk,V=m=>E?m.e+m.ab:m.k,M=np?ms.slice(0,-np):ms,sum=f=>M.reduce((n,m)=>n+f(m),0),k=sum(m=>m.k),e=sum(m=>m.e+m.ab);
+ segOn("seg-gunit","u",E?"e":"k");$("gz-ptit").textContent=M.length===12?(np?"12 derniers mois complets":"12 derniers mois"):`Depuis ${ms[0].lab}`;
  $("gz-big").textContent=E?"≈ "+eur(e,0):kwh(k,0);$("gz-sub").textContent=E?kwh(k,0):eOk?"≈ "+eur(e,0):"";
  $("gz-abn").textContent=eOk?abnTxt(true,0,sum(m=>m.ab)):"";
- const full=ks.length===12&&ks.every(x=>by[x])&&pv.every(Boolean);
- $("gz-say").innerHTML=full?say(sum(V),pv.reduce((n,m)=>n+V(m),0),"que l'année précédente"):`<span class="mu">jusqu'à ${ms[ms.length-1].lab}</span>`;
- const o=barOpts(gUnit),C="#fb7185",prev=pv.some(Boolean);o.plugins.tooltip={...(o.plugins.tooltip||{}),filter:i=>i.parsed.y!=null,callbacks:{title:i=>i.length?i[0].label:"",label:i=>` ${i.dataset.label} : ${fmtV(i.parsed.y,E?"e":"k")}`}};
- const sets=[{label:"Gaz",data:ms.map(m=>E?m.e:m.k),backgroundColor:C,borderRadius:3,stack:"a",maxBarThickness:30,order:2}];
- if(E&&GZ.abo)sets.push({label:"Abonnement",data:ms.map(m=>m.ab),backgroundColor:"#94a3b8",borderRadius:3,stack:"a",maxBarThickness:30,order:2});
+ const pM=np?pv.slice(0,-np):pv,full=!!L12&&pM.every(Boolean),en=i=>np>0&&i>=M.length,tr=(c,t)=>ms.map((_,i)=>en(i)?t:c);
+ $("gz-say").innerHTML=full?say(sum(V),pM.reduce((n,m)=>n+V(m),0),"que l'année précédente"):`<span class="mu">jusqu'à ${ms[ms.length-1].lab}</span>`;
+ const o=barOpts(gUnit),C="#fb7185",prev=pv.some(Boolean);o.plugins.tooltip={...(o.plugins.tooltip||{}),filter:i=>i.parsed.y!=null,callbacks:{title:i=>i.length?i[0].label+(en(i[0].dataIndex)?` (${Math.round(ms[i[0].dataIndex].days||0)} jours relevés)`:""):"",label:i=>` ${i.dataset.label} : ${fmtV(i.parsed.y,E?"e":"k")}`}};
+ const sets=[{label:"Gaz",data:ms.map(m=>E?m.e:m.k),backgroundColor:tr(C,"rgba(251,113,133,.45)"),borderRadius:3,stack:"a",maxBarThickness:30,order:2}];
+ if(E&&GZ.abo)sets.push({label:"Abonnement",data:ms.map(m=>m.ab),backgroundColor:tr("#94a3b8","rgba(148,163,184,.45)"),borderRadius:3,stack:"a",maxBarThickness:30,order:2});
  if(prev)sets.push({type:"line",label:"Année précédente",data:pv.map(m=>m?V(m):null),stack:"p",borderColor:LIGHT.matches?"#1f2937":"#e5e7eb",borderDash:[4,3],borderWidth:1.8,pointRadius:0,pointHoverRadius:3,tension:.3,order:1});
  $("lg-g12").innerHTML=`<span><span class="dot" style="background:${C}"></span>Gaz</span>`+(E&&GZ.abo?`<span><span class="dot" style="background:#94a3b8"></span>Abonnement</span>`:"")+(prev?"<span>┄ année précédente</span>":"");
  mk("c-g12",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:sets},options:o});}
