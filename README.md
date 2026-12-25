@@ -86,7 +86,7 @@ Les réglages, le cache des données et les relevés de gaz restent sur l'appare
 
 ## Offres d'électricité
 
-`offres.json` contient les offres d'électricité des particuliers (réseau Enedis, prix TTC). Une tâche GitHub (`.github/workflows/offres.yml`) le met à jour chaque semaine ; l'accueil affiche un message quand une offre coûte au moins 10 € de moins par an que la vôtre. La comparaison se fait sur votre appareil : aucune donnée de consommation n'est envoyée.
+`offres.json` contient les offres d'électricité des particuliers (réseau Enedis, prix TTC). Une tâche GitHub (`.github/workflows/offres.yml`) le met à jour chaque semaine ; l'accueil affiche un message quand une offre coûte au moins 10 € de moins par an que la vôtre. Dans Réglages › Électricité, « Rechercher mon offre » remplit les prix de votre contrat à partir de cette liste. La comparaison se fait sur votre appareil : aucune donnée de consommation n'est envoyée.
 
 Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé hebdomadaire publié par Boncourant sur [data.gouv.fr](https://www.data.gouv.fr/datasets/6b01ea35f8ef12cde1145907), Licence Ouverte 2.0.
 
