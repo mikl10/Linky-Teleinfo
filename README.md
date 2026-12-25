@@ -89,3 +89,9 @@ Les réglages, le cache des données et les relevés de gaz restent sur l'appare
 `offres.json` contient les offres d'électricité des particuliers (réseau Enedis, prix TTC). Une tâche GitHub (`.github/workflows/offres.yml`) le met à jour chaque semaine ; l'accueil affiche un message quand une offre coûte au moins 10 € de moins par an que la vôtre. La comparaison se fait sur votre appareil : aucune donnée de consommation n'est envoyée.
 
 Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé hebdomadaire publié par Boncourant sur [data.gouv.fr](https://www.data.gouv.fr/datasets/6b01ea35f8ef12cde1145907), Licence Ouverte 2.0.
+
+## Prix du gaz
+
+`gaz.json` contient le prix repère mensuel du gaz (logement chauffé au gaz, zone GRDF). La même tâche GitHub le met à jour. Il sert à l'historique, à la comparaison avec votre prix et aux offres calculées à partir du prix repère. Il n'existe pas de liste publique et réutilisable des offres de gaz : les autres offres se saisissent à la main, avec leur date.
+
+Source : [Commission de régulation de l'énergie](https://www.cre.fr/documents/open-data/construction-du-prix-repere-de-vente-de-gaz-de-la-cre.html).
