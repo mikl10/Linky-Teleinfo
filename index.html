@@ -218,6 +218,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 <!-- ========== ACCUEIL ========== -->
 <section class="view" id="v-home">
   <div id="promo-alert"></div>
+  <div id="off-alert"></div>
 
   <div class="card">
     <div class="ch"><span class="cap">Aujourd'hui</span><div class="seg mini" id="seg-tunit"><button data-u="e">€</button><button data-u="k">kWh</button></div></div>
@@ -351,6 +352,13 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="hint q" style="margin-bottom:10px">Simulation avec <b>votre</b> consommation réelle, heure par heure, et vos prix (Réglages).</div>
     <div class="seg mini" id="seg-sim"></div>
     <div id="sim-out" class="skel">Calcul…</div>
+  </div>
+  <div class="card" id="off-card" hidden>
+    <div class="h2">Offres du marché</div>
+    <div class="hint q" style="margin-bottom:10px">Coût sur un an avec <b>votre</b> consommation et <b>votre</b> part d'heures creuses, abonnement et taxes compris. Une offre indexée suit le tarif réglementé ou le marché : son prix peut changer. Avant de souscrire, vérifiez la fiche de l'offre et ses conditions. Changer de fournisseur est gratuit et sans coupure.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg mini" id="seg-offt" style="white-space:nowrap"><button data-t="all">Toutes</button><button data-t="fixe">Prix fixe</button></div><div class="seg mini" id="seg-offe" style="white-space:nowrap"><button data-e="0">Sans la Tesla</button><button data-e="1">Avec</button></div></div>
+    <div id="off-out" class="skel">Chargement…</div>
+    <a class="btn" href="https://comparateur-offres.energie-info.fr/" target="_blank" rel="noopener" style="display:block;margin-top:10px;text-decoration:none">Vérifier sur le comparateur officiel</a>
   </div>
   <div class="card">
     <div class="h2">Mes pistes d'économies</div>
@@ -651,6 +659,8 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
     <div class="h2">Synchronisation des réglages</div>
     <div class="hint">Vos réglages (électricité, gaz, véhicule, assistant) sont enregistrés dans InfluxDB (tableau <code>app_settings</code>) et retrouvés automatiquement sur tous vos appareils.</div>
     <div id="sync-st" class="hint" style="margin-top:8px"></div>
+    <button class="btn" id="b-lost" type="button" style="width:100%;margin-top:8px">Retrouver des réglages perdus</button>
+    <div id="lost-out"></div>
     <button class="btn" id="b-sync" style="width:100%;margin-top:8px">Synchroniser maintenant</button>
   </div>
   <details class="card">
@@ -714,7 +724,7 @@ pre{-webkit-user-select:text;user-select:text;font-size:.72rem;white-space:pre-w
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="25-12-2026b";
+const APPV="25-12-2026c";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -751,7 +761,9 @@ const DEF={type:"AUTO",showTempo:"auto",cfgVer:2,prixBase:.2001,prixHp:.2142,pri
  bleuHC:.1356,bleuHP:.1654,blancHC:.1536,blancHP:.1921,rougeHC:.1615,rougeHP:.7295,budget:0,tarifsUpdatedAt:null,
  influxUrl:location.protocol==="https:"?"https://192.168.10.10:8443":"http://192.168.10.10:8086",influxDb:"teleinfo",influxMeas:"mqtt_consumer",influxUser:"",influxPass:""};
 const stored=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){return{};}};
-const store=o=>{try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}};
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+function stamp(o,p,def){const t={...(p._t||{})},n=Date.now();new Set([...Object.keys(o),...Object.keys(p)]).forEach(k=>{if(k[0]==="_"||k==="rel"||same(o[k],p[k])||(p[k]===undefined&&same(o[k],def[k])))return;t[k]=n;});return{...o,_t:t};}
+const store=o=>{try{localStorage.setItem(LS,JSON.stringify(stamp(o,stored(),DEF)));}catch(e){}};
 let autoType=null,autoAt=0,subscribedVA=null,subscribedA=null;
 // Tarif Bleu EDF réglementé TTC en vigueur depuis le 1er août 2026 (abonnements en €/mois)
 const TRV={date:"1er août 2026",prixBase:{3:.2001,6:.2001},prixBase9:.1985,prixHp:.2142,prixHc:.1589,
@@ -779,7 +791,7 @@ function trvBox(){const c=cfg(),trv=c.tarifMode!=="CUSTOM";$("custom-prices").hi
  <li><span>Tempo HP / HC</span><span>${c.tempoNA?"non disponible en "+c.kvaEff+" kVA":`bleu ${nf(pe(c.bleuHP,c,"TEMPO"),4)} / ${nf(pe(c.bleuHC,c,"TEMPO"),4)}<br>blanc ${nf(pe(c.blancHP,c,"TEMPO"),4)} / ${nf(pe(c.blancHC,c,"TEMPO"),4)}<br>rouge ${nf(pe(c.rougeHP,c,"TEMPO"),4)} / ${nf(pe(c.rougeHC,c,"TEMPO"),4)}<br><span class="xs mu">abo ${eur(c.aboTempo*daFor(c,"TEMPO"))}/mois${c.type==="TEMPO"?r:""}</span>`}</span></li></ul>`;}
 function readForm(){const o={...DEF,...stored()};FORM.forEach(([id,k,t])=>{const e=$(id);if(!e)return;const v=e.value;o[k]=t==="n"?num(v):t==="b"?v==="1":String(v).trim();});o.influxUrl=(o.influxUrl||"").replace(/\/+$/,"");o.cfgVer=2;return o;}
 let svT;
-function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async()=>{const o=readForm();if(/^f-hc/.test(id))o.hcManual=true;o._ts=Date.now();store(o);if(!CONN.has(id))syncPush(["config"]);toast("Enregistré ✓");trvBox();
+function onCfg(ev){const id=ev.target.id;clearTimeout(svT);svT=setTimeout(async()=>{const o=readForm();if(/^f-hc/.test(id))o.hcManual=true;if(!CONN.has(id))o._ts=Date.now();store(o);if(!CONN.has(id))syncPush(["config"]);toast("Enregistré ✓");trvBox();
  if(CONN.has(id)){clearCaches();await refreshCore();return;}
  if(id==="f-type"&&o.type==="AUTO")await detectContract(true);
  recost();renderView(true);if(view==="eco")renderEco();if(view==="tesla")renderTesla();},400);}
@@ -955,7 +967,7 @@ function stats(){const now=Date.now(),t0=startOfDay(),c=cfg();
  return{c,now,t0,m0,m1,pm0,A30,avgDay,avgK,projMonth,full,yearN:Y365.n,yearE,yearK,yearAbo:aboFor(c)*12,avgPrice:A30.k?A30.cost/A30.k:pe(keyPrice(periodAt(now,c),c),c)};}
 function renderHome(){const S=stats(),{c,now,t0,m0,pm0}=S,y0=addDays(t0,-1);
  const T=agg(D.h.filter(b=>b.t>=t0)),Y=agg(D.h.filter(b=>b.t>=y0&&b.t<t0)),E=tUnit==="e",val=o=>E?o.cost:o.k;
- gzHome();try{renderMens("el",S);}catch(e){console.warn("mensualités",e);}tzHome();renderPromoAlert();renderOverview(S);segOn("seg-tunit","u",tUnit);
+ gzHome();try{renderMens("el",S);}catch(e){console.warn("mensualités",e);}tzHome();renderPromoAlert();try{renderOffAlert();}catch(e){console.warn("offres",e);}renderOverview(S);segOn("seg-tunit","u",tUnit);
  // total électricité (mesurée) + gaz (estimé, au prorata de la journée écoulée)
  const g=gzDay(t0),gf=g?Math.max(0,Math.min(1,((D.at||now)-t0)/864e5)):0,gk=g?g.k*gf:0,ge=g?g.e*gf:0,ap=g?"≈ ":"";
  $("h-big").textContent=ap+(E?eur(T.cost+ge):kwh(T.k+gk,g?1:2));$("h-sub").textContent=(E?kwh(T.k+gk,g?1:2):eur(T.cost+ge));
@@ -1058,18 +1070,37 @@ function gzMeteoUi(){const i=$("gz-mvil"),b=$("gz-mbtn");if(!i)return;if(GZ.mete
 let SYNC={at:0,err:null,msg:""},syncT;
 const syncPayload=k=>{if(k==="config"){const o={...stored()};delete o.influxPass;delete o.haHook;return o;}if(k==="gaz"){const o={...GZ};delete o.rel;return o;}
  if(k==="ai"){const o={prov:aiS.prov,model:aiS.model,url:aiS.url,sync:!!aiS.sync,_ts:aiS._ts||0};if(aiS.sync)o.key=aiS.key;return o;}};
-function syncPush(keys=["config","gaz","ai"]){clearTimeout(syncT);syncT=setTimeout(async()=>{try{const now=Math.round(Date.now()/1000);
-  await influxWrite(keys.map(k=>{const o=syncPayload(k);return `app_settings,k=${k} json=${lpStr(JSON.stringify(o))},ts=${o._ts||0} ${now}`;}));SYNC={at:Date.now(),err:null,msg:"envoyés"};}catch(e){SYNC={...SYNC,err:e.message};}renderSyncSt();},1200);}
-async function syncPull(){let changed=false;try{for(const k of ["config","gaz","ai"]){const r=await rawQ(`SELECT last("json") FROM "app_settings" WHERE "k"='${k}'`);if(r.err)throw new Error(r.err);
-  const v=r.ser[0]&&r.ser[0].values[0]&&r.ser[0].values[0][1];let rem=null;try{rem=v?JSON.parse(v):null;}catch(e){}
-  const loc=k==="config"?stored():k==="gaz"?GZ:aiS;
-  if(rem&&(rem._ts||0)>(loc._ts||0)){changed=true;
-   if(k==="config"){const cur=stored(),keep={influxUrl:cur.influxUrl,influxDb:cur.influxDb,influxMeas:cur.influxMeas,influxUser:cur.influxUser,influxPass:cur.influxPass,haHook:cur.haHook};const o={...rem};Object.keys(keep).forEach(x=>{if(keep[x]!==undefined)o[x]=keep[x];});localStorage.setItem(LS,JSON.stringify(o));}
-   else if(k==="gaz"){GZ={...GZ,...rem,rel:GZ.rel};gzSave(false);}
-   else{aiS={...aiS,...rem,key:rem.key!==undefined?rem.key:aiS.key};try{localStorage.setItem("teleinfo_ai",JSON.stringify(aiS));}catch(e){}}}
-  else if(!rem||(loc._ts||0)>(rem._ts||0))syncPush([k]);}
- SYNC={at:Date.now(),err:null,msg:changed?"récupérés":"à jour"};}catch(e){SYNC={...SYNC,err:e.message};}
- renderSyncSt();if(changed){fillForm();aiForm();recost();renderView(true);toast("Réglages synchronisés");}}
+const LOCAL=["influxUrl","influxDb","influxMeas","influxUser","influxPass","haHook","rel","hcDetectInfo","tarifsUpdatedAt"]; // jamais repris de la base
+const isDef=(v,d)=>v==null||v===""||same(v,d);
+// fusion réglage par réglage : le plus récent gagne ; à égalité, une valeur choisie l'emporte sur une valeur par défaut
+function syncMix(loc,rem,def){const o={...loc},lt=loc._t||{},rt=rem._t||{},t={...lt},newer=(rem._ts||0)>(loc._ts||0);let ch=false,push=false;
+ new Set([...Object.keys(loc),...Object.keys(rem)]).forEach(k=>{if(k[0]==="_"||LOCAL.includes(k))return;const a=lt[k]||0,b=rt[k]||0;t[k]=Math.max(a,b);if(!t[k])delete t[k];if(same(loc[k],rem[k])){if(a>b)push=true;return;}
+  const takeRem=a!==b?b>a:isDef(rem[k],def[k])?false:isDef(loc[k],def[k])?true:newer;
+  if(takeRem){o[k]=rem[k];ch=true;}else push=true;});
+ o._t=t;o._ts=Math.max(loc._ts||0,rem._ts||0);return{o,ch,push};}
+async function syncRead(k){const r=await rawQ(`SELECT last("json") FROM "app_settings" WHERE "k"='${k}'`);if(r.err)throw new Error(r.err);const v=r.ser[0]&&r.ser[0].values[0]&&r.ser[0].values[0][1];try{return v?JSON.parse(v):null;}catch(e){return null;}}
+// relit la base et fusionne ; renvoie ce qui a changé ici et s'il faut réécrire la base
+async function syncOne(k){const rem=await syncRead(k);
+ if(k==="ai"){if(rem&&(rem._ts||0)>(aiS._ts||0)){aiS={...aiS,...rem,key:rem.key!==undefined?rem.key:aiS.key};try{localStorage.setItem("teleinfo_ai",JSON.stringify(aiS));}catch(e){}return{ch:true,push:false};}return{ch:false,push:!rem||(aiS._ts||0)>(rem._ts||0)};}
+ if(!rem)return{ch:false,push:true};
+ const cfg_=k==="config",m=syncMix(cfg_?stored():GZ,rem,cfg_?DEF:GZ_DEF);
+ if(cfg_){try{localStorage.setItem(LS,JSON.stringify(m.o));}catch(e){}}else{GZ={...m.o,rel:GZ.rel};gzSave(false);}return m;}
+const syncDone=ch=>{renderSyncSt();if(ch){fillForm();mensForm("el");aiForm();recost();renderView(true);toast("Réglages synchronisés");}};
+let syncQ=new Set();
+function syncPush(keys=["config","gaz","ai"]){keys.forEach(k=>syncQ.add(k));clearTimeout(syncT);syncT=setTimeout(async()=>{const ks=[...syncQ];syncQ=new Set();let ch=false;try{for(const k of ks)if((await syncOne(k)).ch)ch=true;
+  const now=Math.round(Date.now()/1000);await influxWrite(ks.map(k=>{const o=syncPayload(k);return `app_settings,k=${k} json=${lpStr(JSON.stringify(o))},ts=${o._ts||0} ${now}`;}));SYNC={at:Date.now(),err:null,msg:"envoyés"};}catch(e){ks.forEach(k=>syncQ.add(k));SYNC={...SYNC,err:e.message};}syncDone(ch);},1200);}
+async function syncPull(){let ch=false;try{for(const k of ["config","gaz","ai"]){const m=await syncOne(k);if(m.ch)ch=true;if(m.push)syncPush([k]);}
+ SYNC={at:Date.now(),err:null,msg:ch?"récupérés":"à jour"};}catch(e){SYNC={...SYNC,err:e.message};}
+ syncDone(ch);}
+// valeurs perdues : réglages revenus à leur valeur par défaut alors qu'une version antérieure, gardée par InfluxDB, en contenait une
+const LOSTN={remise:"Remise (%)",remiseAbo:"Remise aussi sur l'abonnement",promoEnd:"Fin de la remise",type:"Option tarifaire",tarifMode:"Prix de référence",kva:"Puissance souscrite",hcRanges:"Heures creuses hiver",hcRangesEte:"Heures creuses été",budget:"Budget mensuel",evKm:"Tesla, km par an",evDaily:"Tesla, km par jour",evAway:"Tesla, km rechargés ailleurs",evCons:"Tesla, consommation",evAmp:"Tesla, intensité",evStart:"Tesla, début de charge",haUrl:"Adresse Home Assistant",mens:"Mensualités",prix:"Prix du kWh",abo:"Abonnement",offre:"Offre",promo:"Fin du prix",coef:"Coefficient",an:"Consommation annuelle",alts:"Offres à comparer",meteo:"Commune météo",prixHp:"Prix HP",prixHc:"Prix HC",prixBase:"Prix Base",aboHchp:"Abonnement HP/HC",aboBase:"Abonnement Base"};
+const lostVal=(k,v)=>v===true?"oui":k==="mens"?`${(v.l||[]).length} prélèvements`:k==="alts"?`${v.length} offres`:k==="meteo"?v.n:/^\d{4}-\d\d-\d\d$/.test(v)?new Date(gzDate(v)).toLocaleDateString("fr-FR"):typeof v==="number"?String(v).replace(".",","):String(v);
+async function lostFind(){const L=[];for(const k of ["config","gaz"]){const r=await rawQ(`SELECT "json" FROM "app_settings" WHERE "k"='${k}' ORDER BY time DESC LIMIT 500`);if(r.err)throw new Error(r.err);const cur=k==="config"?stored():GZ,def=k==="config"?DEF:GZ_DEF,seen={};
+  ((r.ser[0]&&r.ser[0].values)||[]).forEach(([t,j])=>{let o;try{o=JSON.parse(j);}catch(e){return;}Object.keys(LOSTN).forEach(f=>{if(seen[f]||!isDef(cur[f],def[f])||isDef(o[f],def[f])||(f==="mens"&&!(o[f].l||[]).length))return;seen[f]=1;L.push({k,f,v:o[f],t:new Date(t).getTime()});});});}return L;}
+async function lostShow(){const b=$("lost-out");b.innerHTML='<div class="hint">Lecture des versions précédentes…</div>';let L;try{L=await lostFind();}catch(e){b.innerHTML=`<div class="hint rd">⚠ ${aiEsc(e.message)}</div>`;return;}b._L=L;
+ b.innerHTML=L.length?`<ul class="list" style="margin-top:8px">${L.map((x,i)=>`<li><span>${x.k==="gaz"?"Gaz, ":""}${LOSTN[x.f]}<br><span class="xs mu">encore là le ${new Date(x.t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}</span></span><span style="text-align:right"><b>${aiEsc(lostVal(x.f,x.v))}</b><br><button data-lost="${i}" style="color:var(--cy);text-decoration:underline">Reprendre</button></span></li>`).join("")}</ul>`:'<div class="hint" style="margin-top:8px"><span class="gn">✓ Aucune valeur perdue</span> dans les versions enregistrées.</div>';}
+function lostInit(){$("b-lost").onclick=lostShow;$("lost-out").addEventListener("click",e=>{const b=e.target.closest("[data-lost]");if(!b)return;const x=$("lost-out")._L[+b.dataset.lost];if(x.k==="config"){store({...stored(),[x.f]:x.v,_ts:Date.now()});syncPush(["config"]);}else{GZ[x.f]=x.v;gzSave();}
+ fillForm();mensForm("el");recost();toast("Réglage repris ✓");lostShow();});}
 function renderSyncSt(){const el=$("sync-st");if(!el)return;el.innerHTML=SYNC.err?`<span class="rd">⚠ ${aiEsc(SYNC.err)}</span>`:SYNC.at?`<span class="gn">✓ Réglages ${SYNC.msg}</span> · ${new Date(SYNC.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"Pas encore synchronisé.";}
 /* ================= Vue Historique ================= */
 const RANGES=[["24h","24 h"],["7j","7 jours"],["30j","30 jours"],["12m","12 mois"]];
@@ -1091,7 +1122,7 @@ async function renderHist0(){$("seg-range").innerHTML=RANGES.map(([k,l])=>`<butt
  {let h="";if(hRange==="24h"){const h0=new Date().setMinutes(0,0,0),H=k=>agg(D.h.filter(b=>b.t>=h0-(k+1)*864e5&&b.t<h0-k*864e5));h=say(V(H(0)),V(H(1)),"que les 24 h précédentes");}
   else if(hRange!=="12m"){const n=hRange==="7j"?7:30,C=agg(bins.filter(b=>b.t<t0)),P=agg(histBins(hRange,1).filter(b=>b.t<addDays(t0,-n)));h=C.n&&P.n>=C.n*.8?say(V(C),V(P),n===7?"que la semaine précédente":"que les 30 jours précédents"):"";}
   $("hs-say").innerHTML=h||`<span class="mu">${E?eur(A.cost/days):kwh(A.k/days,1)} par jour en moyenne</span>`;}
- renderHcCard(A,days);if(D.at)setTimeout(tarOnce,800);{const W=talon();$("r-talon").textContent=W!=null?"veille "+Math.round(W)+" W":"";const L=lastSim,cu=cfg().type;if(L){const o=[...L.opts].sort((a,b)=>a.yr-b.yr)[0];$("r-tar").innerHTML=o.id===cu?`<span class="gn">déjà au moins cher</span>`:o.name+" moins cher";}}
+ renderHcCard(A,days);if(D.at)setTimeout(tarOnce,800);{const W=talon();$("r-talon").textContent=W!=null?"veille "+Math.round(W)+" W":"";const L=lastSim,cu=cfg().type;if(L){const o=[...L.opts].sort((a,b)=>a.yr-b.yr)[0];$("r-tar").innerHTML=o.id===cu?`<span class="gn">déjà au moins cher</span>`:o.name+" moins cher";}const mk2=offRank(stats());if(mk2&&mk2.gain>=10)$("r-tar").textContent=`jusqu'à −${eur(mk2.gain,0)} / an`;}
  renderDayCost();
  const pc=$("card-power");pc.hidden=!(hRange==="24h"||hRange==="7j");if(!pc.hidden&&pc.open)await renderPower(hRange==="24h"?"24h":"7d",hRange==="24h"?"5m":"30m");}
 // part des heures creuses et seuil de rentabilité, en une carte
@@ -1202,7 +1233,7 @@ function simulate(bins,c){bins=bins.filter(b=>b.k>0);if(bins.length<24)return nu
  const span=Math.max(1,(bins[bins.length-1].t-bins[0].t+36e5)/864e5),mo=span/30.44,yr=365/span;
  const opts=[["BASE","Base",base,c.aboBase],["HCHP","Heures creuses",hchp,c.aboHchp]].concat(c.tempoNA?[]:[["TEMPO","Tempo",tempo,c.aboTempo]]).map(([id,name,kw,abo])=>{const o={id,name,kw:peSum(kw,E,c,id),abo:abo*daFor(c,id)*mo};o.tot=o.kw+o.abo;o.yr=o.tot*yr;o.aboOk=abo>0;return o;});
  return{E,span,yr,opts,shareHC:kHC/E,shareTHC:kTHC/E,redHP,unk:unk.size,nd:days.size,colorsK};}
-async function renderEco(){$("seg-sim").innerHTML=[[30,"30 j"],[90,"90 j"],[365,"12 mois"]].map(([d,l])=>`<button data-d="${d}" class="${d===simDays?"on":""}">${l}</button>`).join("");
+async function renderEco(){try{renderOff();}catch(e){console.warn("offres",e);}$("seg-sim").innerHTML=[[30,"30 j"],[90,"90 j"],[365,"12 mois"]].map(([d,l])=>`<button data-d="${d}" class="${d===simDays?"on":""}">${l}</button>`).join("");
  const out=$("sim-out");out.className="skel";out.textContent="Calcul…";const c=cfg();
  await loadTempoCal();const bins=await simBins(simDays);if(bins.length)await ensureTempo(bins[0].t,Date.now());
  const R=simulate(bins,c);lastSim=R;renderTips(R,evCalc(c));
@@ -1503,14 +1534,14 @@ function promoInit(){const cal=k=>()=>{const x=promoList().find(y=>y.k===k);if(!
  $("gz-promo").addEventListener("change",e=>{GZ.promo=e.target.value;gzSave();renderPromoAlert();});
  $("promo-alert").addEventListener("click",e=>{const b=e.target.closest("button[data-go]");if(b)go(b.dataset.go);});}
 /* ================= Gaz (relevés manuels) ================= */
-let GZ={offre:"",prix:0,abo:0,coef:0,an:0,ref:null,alts:null,rel:[]},gUnit=localStorage.getItem("teleinfo_gunit")||"e";
+const GZ_DEF={offre:"",prix:0,abo:0,coef:0,an:0,ref:null,alts:null};let GZ={...GZ_DEF,rel:[]},gUnit=localStorage.getItem("teleinfo_gunit")||"e";
 const GZ_ALTS=[{n:"TotalEnergies Offre Fixe 3 ans",p:0.1498,a:null,src:"comparateur du Médiateur, 2/12/2026"},{n:"TotalEnergies Access Gaz (repère −10 % HT, estimé)",p:0.1541,a:null,src:"repère déc. 2026 −10 % sur le HT hors accise"},{n:"Prix repère CRE (décembre 2026)",p:0.1690,a:360.79,src:"CRE"}];
 // part moyenne de la conso annuelle de gaz (chauffage) par mois, janv.→déc.
 const GZ_MO=[17,14,12,8,4,2,1.5,1.5,2.5,6,11,16];
 function gzShare(a,b){const tot=GZ_MO.reduce((x,y)=>x+y,0);let sh=0;for(let t=a;t<b;t+=864e5){const d=new Date(t),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();sh+=GZ_MO[d.getMonth()]/dim/tot;}return sh;}
 const gzDate=v=>{if(!v)return null;const [y,m,d]=String(v).split("-").map(Number);return y?new Date(y,m-1,d,12).getTime():null;};try{Object.assign(GZ,JSON.parse(localStorage.getItem("teleinfo_gaz")||"{}"));}catch(e){}
 const gzNum=v=>{const n=parseFloat(String(v||"").replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0;};
-function gzSave(user=true){if(user)GZ._ts=Date.now();try{localStorage.setItem("teleinfo_gaz",JSON.stringify(GZ));}catch(e){}if(user)syncPush(["gaz"]);}
+function gzSave(user=true){if(user){GZ._ts=Date.now();try{GZ._t=stamp(GZ,JSON.parse(localStorage.getItem("teleinfo_gaz")||"{}"),GZ_DEF)._t;}catch(e){}}try{localStorage.setItem("teleinfo_gaz",JSON.stringify(GZ));}catch(e){}if(user)syncPush(["gaz"]);}
 /* ----- Historique gaz dans InfluxDB (mesures gaz_mois et gaz_evt) ----- */
 let GZI=[],GZE=[];try{const c=JSON.parse(localStorage.getItem("teleinfo_gazdb")||"null");if(c){GZI=c.m||[];GZE=c.e||[];}}catch(e){}
 let GZDB={at:0,err:null};
@@ -1680,6 +1711,45 @@ function renderGz12(G){const by={};G.months.forEach(m=>by[m.key]=m);const last=G
  if(prev)sets.push({type:"line",label:"Année précédente",data:pv.map(m=>m?V(m):null),stack:"p",borderColor:LIGHT.matches?"#1f2937":"#e5e7eb",borderDash:[4,3],borderWidth:1.8,pointRadius:0,pointHoverRadius:3,tension:.3,order:1});
  $("lg-g12").innerHTML=`<span><span class="dot" style="background:${C}"></span>Gaz</span>`+(E&&GZ.abo?`<span><span class="dot" style="background:#94a3b8"></span>Abonnement</span>`:"")+(prev?"<span>┄ année précédente</span>":"");
  mk("c-g12",{type:"bar",data:{labels:ms.map(m=>m.lab),datasets:sets},options:o});}
+/* ================= Offres du marché : offres.json, mis à jour chaque semaine dans le dépôt GitHub ================= */
+// {maj, src, elec:[{f:fournisseur, n:offre, o:"BASE"|"HCHP", k:kVA, p | hp+hc:€/kWh TTC, a:abonnement €/an TTC, e:"fixe"|"indexe", d:mois, u:lien}]}
+let OFF=null,offAt=0;try{OFF=JSON.parse(localStorage.getItem("teleinfo_off")||"null");}catch(e){}
+async function loadOff(){if(OFF&&Date.now()-offAt<216e5)return OFF;for(const u of ["offres.json","https://mikl10.github.io/Linky-Teleinfo/offres.json"]){try{const r=await fetch(u+"?j="+dayKey());if(!r.ok)continue;const o=await r.json();if(!o||!Array.isArray(o.elec)||!o.elec.length)continue;OFF=o;offAt=Date.now();try{localStorage.setItem("teleinfo_off",JSON.stringify(o));}catch(e){}return OFF;}catch(e){}}return OFF;}
+const offPref=()=>({t:"all",e:"0",...(stored().offPref||{})}),offPut=o=>{store({...stored(),...o,_ts:Date.now()});syncPush(["config"]);};
+// profil annuel : kWh et part en heures creuses, avec ou sans la voiture
+function offProfile(S,car){if(!(S.yearK>0))return null;const c=S.c,Y=agg(D.d.filter(b=>b.t>=addDays(S.t0,-365)&&b.t<S.t0)),a=Y.s.hc||0,b=Y.s.hp||0;let sh;
+ if(a+b>100||a+b>Y.k*.2)sh=a/(a+b);else{let h=0,t=0;D.h.forEach(x=>{t+=x.k;if(isHC(x.t+18e5,c))h+=x.k;});sh=t?h/t:0;}
+ let k=S.yearK,hc=k*sh;const ev=car&&evCalc(c);if(ev){k+=ev.wall;hc+=ev.wall*ev.fHC;}return{k,hc,sh:hc/k};}
+const offCost=(o,P)=>(o.o==="HCHP"?P.hc*o.hc+(P.k-P.hc)*o.hp:P.k*o.p)+o.a;
+function offMine(c,P){const x={me:true,n:"Mon offre actuelle",o:c.type,a:aboFor(c)*12};if(c.type==="HCHP"){x.hp=pe(c.prixHp,c);x.hc=pe(c.prixHc,c);}else if(c.type==="BASE")x.p=pe(c.prixBase,c);else return null;return{...x,y:offCost(x,P)};}
+// offres classées de la moins chère à la plus chère, une seule option par offre (la meilleure pour vous)
+function offRank(S,pref=offPref()){const c=S.c,P=offProfile(S,pref.e==="1"),kva=c.kvaEff||Math.round((subscribedVA||6000)/1000);if(!P||!OFF)return null;const me=offMine(c,P);if(!me)return null;
+ const by={};OFF.elec.forEach(o=>{if(o.k!==kva||(pref.t==="fixe"&&o.e!=="fixe"))return;const y=offCost(o,P);if(!(y>0))return;const q=o.f+"|"+o.n;if(!by[q]||y<by[q].y)by[q]={...o,q,y};});
+ const L=Object.values(by).sort((a,b)=>a.y-b.y);return{P,me,L,kva,best:L[0]||null,gain:L[0]?me.y-L[0].y:0};}
+const offOld=()=>OFF&&OFF.maj?Math.floor((Date.now()-gzDate(OFF.maj))/864e5):null;
+function renderOff(){const out=$("off-out"),S=stats(),pr=offPref();segOn("seg-offt","t",pr.t);segOn("seg-offe","e",pr.e);$("seg-offe").hidden=!evCalc(S.c);
+ loadOff().then(()=>{const R=offRank(S,offPref());out.className="";
+  $("off-card").hidden=!OFF;if(!OFF)return;
+  if(!R){out.innerHTML=`<div class="hint">${S.c.type==="TEMPO"?"Comparaison disponible avec une option Base ou Heures creuses.":"Pas encore assez de données de consommation."}</div>`;return;}
+  const row=o=>{const d=o.y-R.me.y,best=!o.me&&o===R.best&&d<0;return `<div class="offer${best||(o.me&&R.gain<=0)?" best":""}"><div style="min-width:0"><div class="n">${o.me?"Mon offre actuelle":`${aiEsc(o.f)}`}${best||(o.me&&R.gain<=0)?'<span class="tag g">le moins cher</span>':""}</div>${o.me?"":`<div class="xs">${o.u&&/^https:\/\//.test(o.u)?`<a href="${aiEsc(o.u)}" target="_blank" rel="noopener" style="color:var(--cy)">${aiEsc(o.n)}</a>`:aiEsc(o.n)}</div>`}
+   <div class="xs mu">${o.o==="HCHP"?`HP ${nf(o.hp,4)} · HC ${nf(o.hc,4)}`:`Base ${nf(o.p,4)}`} €/kWh<br>abo ${eur(o.a,0)}/an${o.me?"":o.e==="fixe"?` · prix fixe${o.d?` ${o.d%12?o.d+" mois":o.d/12+" an"+(o.d>12?"s":"")}`:""}`:" · prix indexé"}</div></div><div class="p"><b>${eur(o.y,0)}</b><div class="xs ${o.me?"mu":d<0?"gn":"rd"}">${o.me?"/ an":(d<0?"−":"+")+eur(Math.abs(d),0)+" / an"}</div></div></div>`;};
+  const top=R.L.slice(0,5),rest=R.L.slice(5,20),old=offOld();
+  out.innerHTML=`<div class="hint" style="margin:10px 0 2px">${kwh(R.P.k,0)} par an, ${pct(R.P.sh)} en heures creuses, ${R.kva} kVA. ${R.L.length} offres relevées le ${jour(OFF.maj,true)}.${old>21?` <b class="rd">Liste ancienne de ${old} jours : prix à vérifier.</b>`:""}</div>`+
+   [R.me,...top].sort((a,b)=>a.y-b.y).map(row).join("")+(rest.length?`<details style="margin-top:8px"><summary>${rest.length} offres suivantes</summary>${rest.map(row).join("")}</details>`:"")+
+   `<div class="hint" style="margin-top:10px">${aiEsc(OFF.src||"")}</div>`;}).catch(e=>{out.className="hint";out.textContent="Comparaison impossible : "+e.message;});}
+// message sur l'accueil quand une offre bat la vôtre (10 € par an au moins) ; « Ignorer » le masque jusqu'à une meilleure offre
+function offFind(){const L=[],no=stored().offNo||{};
+ {const R=offRank(stats());if(R&&R.best&&R.gain>=10&&offOld()<=45)L.push({k:"el",nom:"Électricité",q:R.best.q,t:R.best.f+" · "+R.best.n,g:R.gain,go:"eco",car:offPref().e==="1"});}
+ {const Y=GZ.prix&&gzYear(gzCalc());if(Y){const x=gzAlts().filter(o=>o.p>0).map(o=>({q:o.n,y:Y.k*o.p+(o.a>0?o.a:GZ.abo||0)})).sort((a,b)=>a.y-b.y)[0],g=x?Y.k*GZ.prix+(GZ.abo||0)-x.y:0;if(g>=10)L.push({k:"gz",nom:"Gaz",q:x.q,t:x.q,g,go:"gaz",d:GZ.alts?"":" (prix relevés le 2 décembre 2026)"});}}
+ return L.filter(x=>!(no[x.k]&&no[x.k].q===x.q&&x.g<no[x.k].g+20));}
+function renderOffAlert(){const el=$("off-alert");if(!el||!RAW.d.length)return;const L=offFind();el._L=L;
+ el.innerHTML=L.map(x=>`<div class="banner" style="margin:0 0 12px;width:100%;background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.45);color:var(--tx)">💡 <b>${x.nom} : une offre est moins chère que la vôtre</b><br>${aiEsc(x.t)}, ≈ <b>${eur(x.g,0)} de moins par an</b>${x.car?" (Tesla comprise)":""}${x.d||""}.<div style="display:flex;gap:18px;margin-top:8px"><button data-go="${x.go}" style="color:var(--tx)">Voir les offres</button><button data-no="${x.k}" style="color:var(--mu);font-weight:400">Ignorer</button></div></div>`).join("");}
+function offInit(){$("off-alert").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.go){go(b.dataset.go);const c=$(b.dataset.go==="eco"?"off-card":"gz-cmpcard");if(c.tagName==="DETAILS")c.open=true;setTimeout(()=>{$("scr").scrollTop+=c.getBoundingClientRect().top-document.querySelector(".top").offsetHeight-10;},400);return;}
+  const x=($("off-alert")._L||[]).find(z=>z.k===b.dataset.no);if(x){offPut({offNo:{...(stored().offNo||{}),[x.k]:{q:x.q,g:Math.round(x.g)}}});renderOffAlert();toast("Masqué jusqu'à une meilleure offre");}});
+ $("seg-offt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){offPut({offPref:{...offPref(),t:b.dataset.t}});renderOff();}});
+ $("seg-offe").addEventListener("click",e=>{const b=e.target.closest("button");if(b){offPut({offPref:{...offPref(),e:b.dataset.e}});renderOff();}});
+ loadOff().then(()=>{if(view==="home")renderOffAlert();});}
+
 /* ---- mensualités, électricité et gaz : {l:[["AAAA-MM-JJ",montant]…], fac, deb, paye, reg} ---- */
 const MZ={el:{sub:"elec",nom:"Électricité",v:"hist",col:"245,183,10",get:()=>stored().mens||{},put:o=>{store({...stored(),mens:o,_ts:Date.now()});syncPush(["config"]);}},
  gz:{sub:"gaz",nom:"Gaz",v:"gaz",col:"251,113,133",get:()=>GZ.mens||{},put:o=>{GZ.mens=o;gzSave();}}};
@@ -1709,11 +1779,11 @@ function mensCalc(k,S){const M=MZ[k].get(),L=M.l||[];if(!L.length)return null;
  const fac=gzDate(M.fac),sup=!M.deb&&!!fac;let deb=gzDate(M.deb);if(sup){const d=new Date(fac);d.setFullYear(d.getFullYear()-1);deb=d.getTime();}
  const per=!!(fac&&deb&&fac>deb),paye=M.paye!=null?M.paye:per&&gzDate(L[0][0])-deb<=62*864e5?0:null;
  const o={M,L,N,done,sum,past,ty,fac,deb,sup,per,paye,rows:[],ms:null},now=Date.now();
- const G=el?null:gzCalc(),Y=el?null:gzYear(G),ok=el?S&&S.yearE>0:GZ.prix&&Y;if(!ok)return o;
+ const ab=el?(S?S.yearAbo:0):GZ.abo||0;o.ab=ab;const G=el?null:gzCalc(),Y=el?null:gzYear(G),ok=el?S&&S.yearE>0:GZ.prix&&Y;if(!ok)return o;
  const C=(a,b)=>el?elCost(a,b,S):gzCost(a,b,G,Y),mois=el?S.projMonth:gzMonth(),mk_=dayKey().slice(0,7),pm=q=>{const x=L.filter(z=>z[0].startsWith(q));return x.length?x.reduce((n,z)=>n+z[1],0):ty;};
- const mn=new Date().toLocaleDateString("fr-FR",{month:"long"});if(mois!=null)o.rows.push([mn[0].toUpperCase()+mn.slice(1),mois,pm(mk_)]);
- if(per&&now>deb+864e5){const c=C(deb,Math.min(startOfDay(),fac));if(c)o.rows.push([`Depuis le ${new Date(deb).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(/^1 /,"1er ")}`,c.e,paye!=null?paye+past:null]);}
- const y=per?C(deb,fac):{e:el?S.yearE+S.yearAbo:Y.e};if(y){o.an=y.e;o.anp=per&&paye!=null?paye+sum:ty*12;o.exact=per&&paye!=null;o.rows.push(["Année",o.an,o.anp]);o.d=o.an-o.anp;}
+ const mn=new Date().toLocaleDateString("fr-FR",{month:"long"});if(mois!=null)o.rows.push([mn[0].toUpperCase()+mn.slice(1),mois,pm(mk_),ab/12]);
+ if(per&&now>deb+864e5){const c=C(deb,Math.min(startOfDay(),fac));if(c)o.rows.push([`Depuis le ${new Date(deb).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(/^1 /,"1er ")}`,c.e,paye!=null?paye+past:null,ab*Math.round((Math.min(startOfDay(),fac)-startOfDay(deb))/864e5)/365]);}
+ const y=per?C(deb,fac):{e:el?S.yearE+S.yearAbo:Y.e};if(y){o.an=y.e;o.anp=per&&paye!=null?paye+sum:ty*12;o.exact=per&&paye!=null;o.rows.push(["Année",o.an,o.anp,ab]);o.d=o.an-o.anp;}
  const s0=per?new Date(deb):new Date();if(per&&s0.getDate()>15)s0.setMonth(s0.getMonth()+1,1);o.ms=[...Array(12).keys()].map(i=>{const a=new Date(s0.getFullYear(),s0.getMonth()+i,1),b=new Date(s0.getFullYear(),s0.getMonth()+i+1,1),q=dayKey(a.getTime()).slice(0,7),cur=q===mk_,c=C(a.getTime()+(el?0:432e5),b.getTime()+(el?0:432e5));
   return{q,l:a.toLocaleDateString("fr-FR",{month:"short"}),t:a.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),e:cur&&mois!=null?mois:c?c.e:0,est:cur||!c||c.est>(el?2:0),cur,p:pm(q)};});
  return o;}
@@ -1721,7 +1791,7 @@ const mensTxt=d=>`Environ ${eur(Math.abs(d),0)} ${d>0?"à payer en plus":"rembou
 function renderMens(k,S){const Z=MZ[k],card=$(k+"-mcard"),hm_=$("ov-"+k+"mens"),o=mensCalc(k,S),N=o&&o.N;
  hm_.hidden=!N;if(N)$("ov-"+k+"mensv").innerHTML=`<div class="val">${eu0(N.m)}</div><div class="cmp mu" style="white-space:nowrap">${o.exact?new Date(gzDate(N.d)).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}):jour(N.d)}${o.exact?`, facture ≈ ${Math.abs(o.d)<10?"0 €":(o.d>0?"+":"−")+eur(Math.abs(o.d),0)}`:", "+N.q}</div>`;
  card.hidden=!o;if(!o)return;const {M,L,done}=o,lk=`<a class="go-set" data-sub="${Z.sub}" style="color:var(--cy)">⚙︎ Réglages › ${Z.nom}</a>`,left=o.sum-o.past;
- let h=N?`<div class="now"><div><div style="font-size:1.25rem;font-weight:700">${jour(N.d)}</div><div class="cap">prochain prélèvement, ${N.q}</div></div><b style="font-size:1.5rem;white-space:nowrap">${eu0(N.m)}</b></div>`:`<div>Calendrier terminé. Ajoutez le nouveau dans ${lk}.</div>`;
+ let h=N?`<div class="now"><div><div style="font-size:1.25rem;font-weight:700">${jour(N.d)}</div><div class="cap">prochain prélèvement, ${N.q}</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:1.5rem">${eu0(N.m)}</b>${o.ab>0?`<div class="abn" style="margin-top:0">dont ${eur(o.ab/12)} d'abonnement</div>`:""}</div></div>`:`<div>Calendrier terminé. Ajoutez le nouveau dans ${lk}.</div>`;
  h+=`<div class="mbar"><i style="width:${done/L.length*100}%;background:rgb(${Z.col})"></i></div><div class="cap">${done} prélèvement${done>1?"s":""} passé${done>1?"s":""} sur ${L.length}${N?`, reste ${eu0(left)}`:""}${M.fac?`. Facture vers le ${jour(M.fac,true)}`:""}.</div>`;
  let v="";
  if(k==="gz"&&!GZ.prix)v=`<span class="mu">Indiquez le prix du kWh dans ${lk} pour comparer avec votre consommation.</span>`;
@@ -1729,8 +1799,8 @@ function renderMens(k,S){const Z=MZ[k],card=$(k+"-mcard"),hm_=$("ov-"+k+"mens"),
  else{const d=o.d,mo=M.fac?MOL(M.fac.slice(0,7)):"",sg=x=>(x>0?"+":x<0?"−":"")+eur(Math.abs(x),0);
   v=o.exact?(Math.abs(d)<10?`<b>Facture ${mo} à peu près à zéro</b>`:`<b class="${d>0?"rd":"gn"}">${mensTxt(d)}</b> sur la facture ${mo}`):Math.abs(d)<o.anp*.05?`<b class="gn">Mensualité bien ajustée</b>`:`<b class="${d>0?"rd":"gn"}">Mensualité ${d>0?"trop basse":"plus haute que nécessaire"}</b>`;
   if(o.exact&&M.reg!=null)v+=`<div class="cap" style="margin-top:3px">Votre fournisseur prévoit ${M.reg?eu0(Math.abs(M.reg))+(M.reg>0?" à payer":" remboursés"):"une facture à zéro"}.</div>`;
-  v+=`<div class="tbl"><table><thead><tr><th></th><th>Conso.</th><th>Mensualités</th><th>Écart</th></tr></thead><tbody>${o.rows.map(([l,c,p],i)=>{const e=p==null?null:Math.round(c)-Math.round(p);return `<tr><td>${l}</td><td>≈ ${eur(c,0)}</td><td>${p==null?"?":eur(p,0)}</td><td>${e==null?"":i===o.rows.length-1?`<b class="${e>0?"rd":"gn"}">${sg(e)}</b>`:sg(e)}</td></tr>`;}).join("")}</tbody></table></div>`;
-  const nt=[],ab=k==="el"?S.yearAbo:GZ.abo||0;if(ab>0)nt.push(`Année : ${abnTxt(true,0,ab)}.`);if(!o.exact)nt.push(`Mensualités : 12 × ${eu0(o.ty)}.${o.per?` Pour estimer la facture ${mo}, indiquez le montant déjà payé dans ${lk}.`:M.fac?"":` Pour estimer la facture annuelle, indiquez sa date dans ${lk}.`}`);
+  v+=`<div class="tbl"><table><thead><tr><th></th><th>Conso.</th><th>Mensu.</th><th>Écart</th></tr></thead><tbody>${o.rows.map(([l,c,p,a],i)=>{const e=p==null?null:Math.round(c)-Math.round(p);return `<tr><td>${l}${a>0?`<div class="abn" style="margin-top:1px">dont ${eur(a,0)} d'abo.</div>`:""}</td><td>≈ ${eur(c,0)}</td><td>${p==null?"?":eur(p,0)}</td><td>${e==null?"":i===o.rows.length-1?`<b class="${e>0?"rd":"gn"}">${sg(e)}</b>`:sg(e)}</td></tr>`;}).join("")}</tbody></table></div>`;
+  const nt=[];if(!o.exact)nt.push(`Mensualités : 12 × ${eu0(o.ty)}.${o.per?` Pour estimer la facture ${mo}, indiquez le montant déjà payé dans ${lk}.`:M.fac?"":` Pour estimer la facture annuelle, indiquez sa date dans ${lk}.`}`);
   if(o.sup)nt.push(`Période supposée du ${jour(dayKey(o.deb),true)} au ${jour(M.fac,true)}.`);
   if(k==="el"&&tlV("connected")==null){const c=cfg(),ev=evCalc(c),x=ev&&ev.cost&&ev.cost[c.type];if(x>0)nt.push(`Sans la Tesla : sa recharge ajouterait ≈ ${eur(x,0)} par an.`);}
   if(nt.length)v+=`<div class="cap" style="margin-top:8px">${nt.join(" ")}</div>`;}
@@ -2093,7 +2163,7 @@ async function init(){
  $("v-hist").addEventListener("click",e=>{const b=e.target.closest("button.rw");if(b)go(b.dataset.v);});document.querySelectorAll(".back").forEach(b=>b.onclick=()=>go("hist"));qInit();
  $("v-set").addEventListener("click",e=>{const it=e.target.closest(".setit");if(it){setSub(it.dataset.sub);return;}if(e.target.closest(".setback"))setSub("home");});
  document.addEventListener("click",e=>{const a=e.target.closest(".go-set");if(a){e.preventDefault();go("set",a.dataset.sub);}});
- $("ov-gaz").onclick=$("ov-gzmens").onclick=()=>go("gaz");$("ov-elmens").onclick=()=>go("hist");$("ov-tesla").onclick=()=>go("tesla");$("b-sync").onclick=async()=>{SYNC.msg="…";await syncPull();syncPush();};aiInit();gzInit();tzInit();tlInit();promoInit();renderPromoAlert();loadGzDb().then(()=>{if(view==="home"&&RAW.h.length)renderHome();else gzHome();}).catch(()=>{});
+ $("ov-gaz").onclick=$("ov-gzmens").onclick=()=>go("gaz");$("ov-elmens").onclick=()=>go("hist");$("ov-tesla").onclick=()=>go("tesla");$("b-sync").onclick=async()=>{SYNC.msg="…";await syncPull();syncPush();};aiInit();gzInit();tzInit();tlInit();promoInit();renderPromoAlert();offInit();lostInit();loadGzDb().then(()=>{if(view==="home"&&RAW.h.length)renderHome();else gzHome();}).catch(()=>{});
  // clavier refermé : iOS peut laisser la page décalée, on la remet en place
  const unshift=()=>{const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&(window.scrollY||document.body.scrollTop)){window.scrollTo(0,0);document.body.scrollTop=0;}};
  addEventListener("focusout",()=>setTimeout(unshift,80));addEventListener("scroll",()=>setTimeout(unshift,80),{passive:true});if(window.visualViewport)visualViewport.addEventListener("resize",()=>setTimeout(unshift,80));
