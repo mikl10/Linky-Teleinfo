@@ -762,7 +762,7 @@ html.sa{height:100vh;height:max(100vh,min(var(--sh),calc(100% + env(safe-area-in
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 
 "use strict";
-const APPV="25-12-2026k";
+const APPV="25-12-2026l";
 /* ================= Constantes ================= */
 const $=id=>document.getElementById(id);
 const TEMPO_API="https://www.api-couleur-tempo.fr/api";
@@ -1714,7 +1714,7 @@ function gzDiagLines(){const L=[],f=t=>new Date(t).toLocaleDateString("fr-FR"),t
 // prix datés du gaz : GZ.px = [{d, p:€/kWh TTC, a:€/an ou vide, m:mois du prix repère accepté}] ; avant le premier, prix du contrat (GZ.prix, GZ.abo)
 const gP=(t=Date.now())=>{const e=pxAt(GZ.px,t);return e?e.p:GZ.prix;};
 const gA=(t=Date.now())=>{const e=(GZ.px||[]).filter(x=>dz(x.d)<=t&&x.a>0).sort((a,b)=>a.d<b.d?1:-1)[0];return (e?e.a:GZ.abo)||0;};
-const gzDeb=()=>GZ.mens&&GZ.mens.deb?dz(GZ.mens.deb):0,gzMid=key=>new Date(Math.floor(key/12),key%12,15).getTime();
+const gzDeb=()=>{const d=mensDeb(GZ.mens);return d?dz(d):0;},gzMid=key=>new Date(Math.floor(key/12),key%12,15).getTime();
 // prix d'un mois : prix daté, contrat actuel, sinon prix repère (avant le contrat)
 const gzPm=key=>{const t=gzMid(key),d=gzDeb();return pxAt(GZ.px,t)||(d&&t>=d)?gP(t):gzRep(key);};
 // prix repère d'un mois ; un mois manquant au milieu de la série reprend le dernier prix connu
@@ -2010,8 +2010,13 @@ function mensParse(txt){let fin=null;const R=[...txt.matchAll(/(\d{1,2})\/(\d{1,
  return{l:ds.map((d,i)=>[d,am[i]]).sort((a,b)=>a[0]<b[0]?-1:1),...fin};}
 // factures en dehors du calendrier (régularisation, ancien fournisseur) : une par ligne, « date montant libellé »
 function mensXParse(txt){const R=[];for(const l of txt.split("\n")){if(!l.trim())continue;const m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})[\s:;]+([-−–]?)\s*(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,])\s*(?:€|EUR|euros?)?\s*(.*)$/i.exec(l),d=m&&isoD(m[1],m[2],m[3]);if(!m||!dOk(d))return null;R.push([d,(m[4]?-1:1)*gzNum(m[5]),m[6].replace(/^[-–:,;\s]+/,"").trim()]);}return R.sort((a,b)=>a[0]<b[0]?-1:1);}
+// période écrite dans le libellé, « 17/10 au 13/12 » (année facultative, déduite de la date de prélèvement)
+function mensXPer([d,,t]){const m=/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*(?:au|a|à|[-–→])\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?!\d)/i.exec(t||"");if(!m)return null;const back=(j,mo,y,lim)=>{if(y)return isoD(j,mo,y);const a=+lim.slice(0,4),x=isoD(j,mo,a);return x<=lim?x:isoD(j,mo,a-1);};
+ const b=back(m[4],m[5],m[6],d),a=back(m[1],m[2],m[3],b);return dOk(a)&&dOk(b)&&a<b?{a,b}:null;}
+// début de la période facturée : saisi, sinon le lendemain de la dernière période déjà facturée à part
+function mensDeb(M){if(!M)return "";if(M.deb)return M.deb;const L=(M.x||[]).map(mensXPer).filter(Boolean).map(p=>p.b).sort();if(!L.length)return "";const d=dayKey(addDays(gzDate(L[L.length-1]),1));return !M.fac||(d<M.fac&&gzDate(M.fac)-gzDate(d)<=400*864e5)?d:"";}
 // à venir, ou prélevées depuis moins de 30 jours
-const mensX=k=>(MZ[k].get().x||[]).map(([d,m,t])=>({d,m,t,n:Math.round((gzDate(d)-gzDate(dayKey()))/864e5)})).filter(x=>x.n>=-30);
+const mensX=k=>(MZ[k].get().x||[]).map(([d,m,t])=>({d,m,t,p:mensXPer([d,m,t]),n:Math.round((gzDate(d)-gzDate(dayKey()))/864e5)})).filter(x=>x.n>=-30);
 const jour=(d,y)=>new Date(gzDate(d)).toLocaleDateString("fr-FR",{day:"numeric",month:"long",...(y?{year:"numeric"}:{})}).replace(/^1 /,"1er ");
 function mensNext(L){const t=dayKey(),i=L.findIndex(x=>x[0]>=t);if(i<0)return null;const n=Math.round((gzDate(L[i][0])-gzDate(t))/864e5);return{d:L[i][0],m:L[i][1],i,n,q:n===0?"aujourd'hui":n===1?"demain":`dans ${n} jours`};}
 // coût du gaz entre deux dates : mois connus, sinon même mois de l'an dernier, sinon répartition saisonnière
@@ -2028,18 +2033,18 @@ function elCost(a,b,S){if(!S.yearE)return null;if(!S._by){S._by={};S._ly={};S._G
 // situation d'un calendrier : ce mois, à ce jour, sur l'année, et les 12 mois de la période
 function mensCalc(k,S){const M=MZ[k].get(),L=M.l||[];if(!L.length)return null;
  const el=k==="el",N=mensNext(L),done=N?N.i:L.length,sum=L.reduce((n,x)=>n+x[1],0),past=L.slice(0,done).reduce((n,x)=>n+x[1],0),ty=N?N.m:L[L.length-1][1];
- const fac=gzDate(M.fac),sup=!M.deb&&!!fac;let deb=gzDate(M.deb);if(sup){const d=new Date(fac);d.setFullYear(d.getFullYear()-1);deb=d.getTime();}
+ const fac=gzDate(M.fac),dd=mensDeb(M),sup=!dd&&!!fac;let deb=gzDate(dd);if(sup){const d=new Date(fac);d.setFullYear(d.getFullYear()-1);deb=d.getTime();}
  const per=!!(fac&&deb&&fac>deb),paye=M.paye!=null?M.paye:per&&gzDate(L[0][0])-deb<=62*864e5?0:null;
  const o={M,L,N,done,sum,past,ty,fac,deb,sup,per,paye,rows:[],ms:null,mois:per?Math.max(1,Math.round((fac-deb)/864e5/30.44)):12},now=Date.now();
  const ab=el?(S?S.yearAbo:0):gA();o.ab=ab;const G=el?null:gzCalc(),Y=el?null:gzYear(G),ok=el?S&&S.yearE>0:gP()&&Y;if(!ok)return o;
- const C=(a,b)=>el?elCost(a,b,S):gzCost(a,b,G,Y),mois=el?S.projMonth:gzMonth(),mk_=dayKey().slice(0,7),pm=q=>{const x=L.filter(z=>z[0].startsWith(q));return x.length?x.reduce((n,z)=>n+z[1],0):ty;};
- o.cp=L.some(z=>z[0].startsWith(mk_));const mn=new Date().toLocaleDateString("fr-FR",{month:"long"});if(mois!=null)o.rows.push([mn[0].toUpperCase()+mn.slice(1),mois,pm(mk_),ab/12]);
+ const C=(a,b)=>el?elCost(a,b,S):gzCost(a,b,G,Y),moisE=el?S.projMonth:gzMonth(),d1=new Date(),j0=per&&dayKey(deb).slice(0,7)===dayKey().slice(0,7)&&new Date(deb).getDate()>1?new Date(deb).getDate():0,mois=moisE!=null&&j0?moisE*(1-(j0-1)/new Date(d1.getFullYear(),d1.getMonth()+1,0).getDate()):moisE,mk_=dayKey().slice(0,7),pm=q=>{const x=L.filter(z=>z[0].startsWith(q));return x.length?x.reduce((n,z)=>n+z[1],0):ty;};
+ o.j0=j0;o.cp=L.some(z=>z[0].startsWith(mk_));const mn=new Date().toLocaleDateString("fr-FR",{month:"long"});if(mois!=null)o.rows.push([mn[0].toUpperCase()+mn.slice(1),mois,pm(mk_),ab/12*(j0&&moisE?mois/moisE:1)]);
  if(per&&now>deb+864e5){const c=C(deb,Math.min(startOfDay(),fac));if(c)o.rows.push([`Depuis le ${new Date(deb).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(/^1 /,"1er ")}`,c.e,paye!=null?paye+past:null,ab*Math.round((Math.min(startOfDay(),fac)-startOfDay(deb))/864e5)/365]);}
  const y=per?C(deb,fac):{e:el?S.yearE+S.yearAbo:Y.e};if(y){o.an=y.e;o.anp=per&&paye!=null?paye+sum:ty*o.mois;o.exact=per&&paye!=null;o.rows.push(["Année",o.an,o.anp,ab]);o.d=o.an-o.anp;}
  // un mois par barre ; aux deux bouts de la période, seuls les jours facturés comptent (moins de 10 jours : pas de barre)
  const s0=per?new Date(deb):new Date(),lim=(d,x)=>per?(x?Math.min(d,fac):Math.max(d,deb)):d;o.ms=[...Array(per?o.mois+2:12).keys()].map(i=>{const a0=new Date(s0.getFullYear(),s0.getMonth()+i,1).getTime(),b0=new Date(s0.getFullYear(),s0.getMonth()+i+1,1).getTime(),a=lim(a0,0),b=lim(b0,1);if(b-a<10*864e5&&o.mois>1)return null;
   const q=dayKey(a0).slice(0,7),cur=q===mk_,ent=b-a>=b0-a0-6*864e5,h=el?432e5:0,c=C((ent?a0:a)+h,(ent?b0:b)+h),D0=new Date(a0);
-  return{q,l:D0.toLocaleDateString("fr-FR",{month:"short"}),t:D0.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+(ent?"":a>a0?`, à partir du ${new Date(a).getDate()}`:`, jusqu'au ${new Date(b).getDate()}`),e:cur&&ent&&mois!=null?mois:c?c.e:0,est:cur||!c||c.est>(el?2:0),cur,p:per&&paye===0&&!L.some(z=>z[0].startsWith(q))?null:pm(q)};}).filter(Boolean);
+  return{q,l:D0.toLocaleDateString("fr-FR",{month:"short"}),t:D0.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+(ent?"":a>a0?`, à partir du ${new Date(a).getDate()}`:`, jusqu'au ${new Date(b).getDate()}`),e:cur&&(ent||j0)&&mois!=null?mois:c?c.e:0,est:cur||!c||c.est>(el?2:0),cur,p:per&&paye===0&&!L.some(z=>z[0].startsWith(q))?null:pm(q)};}).filter(Boolean);
  if(el&&o.exact&&paye===0&&L.length<o.mois)o.manque=o.mois-L.length;
  return o;}
 function renderMens(k,S){const Z=MZ[k],card=$(k+"-mcard"),hm_=$("ov-"+k+"mens"),o=mensCalc(k,S),N=o&&o.N,X=mensX(k),x0=X.find(x=>x.n>=0&&(!N||x.n<N.n)),q=n=>n===0?"aujourd'hui":n===1?"demain":n<0?"passée":`dans ${n} jours`;
@@ -2047,7 +2052,7 @@ function renderMens(k,S){const Z=MZ[k],card=$(k+"-mcard"),hm_=$("ov-"+k+"mens"),
  if(x0)$("ov-"+k+"mensv").innerHTML=`<div class="val">${eu0(x0.m)}</div><div class="cmp mu" style="white-space:nowrap">${jour(x0.d)}, ${q(x0.n)}</div>`;
  else if(N)$("ov-"+k+"mensv").innerHTML=`<div class="val">${eu0(N.m)}</div><div class="cmp mu" style="white-space:nowrap">${o.exact?new Date(gzDate(N.d)).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}):jour(N.d)}${o.exact?`, facture ≈ ${Math.abs(o.d)<10?"0 €":(o.d>0?"+":"−")+eur(Math.abs(o.d),0)}`:", "+N.q}</div>`;
  const fc=$(k+"-fcard");card.hidden=!o&&!X.length;fc.hidden=true;
- const xh=X.map(x=>`<div class="now" style="align-items:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bd)"><div><b>${x.t?aiEsc(x.t):"Facture à part"}</b><div class="cap">${jour(x.d)}, ${q(x.n)}. Facture à part, hors mensualités.</div></div><b style="font-size:1.15rem;white-space:nowrap">${eu0(x.m)}</b></div>`).join("");
+ const xh=X.map(x=>`<div class="now" style="align-items:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bd)"><div><b>${x.t?aiEsc(x.t):"Facture à part"}</b><div class="cap">${jour(x.d)}, ${q(x.n)}. ${x.p?`Elle couvre votre consommation du ${jour(x.p.a)} au ${jour(x.p.b)}, qui n'est donc pas comptée ci-dessous.`:"Facture à part, hors mensualités."}</div></div><b style="font-size:1.15rem;white-space:nowrap">${eu0(x.m)}</b></div>`).join("");
  if(!o){$(k+"-mbody").innerHTML=xh;$(k+"-mch").hidden=true;return;}const {M,L,done}=o,lk=`<a class="go-set" data-sub="${Z.sub}" style="color:var(--cy)">⚙︎ Réglages › ${Z.nom}</a>`,left=o.sum-o.past;
  let h=N?`<div class="now"><div><div style="font-size:1.25rem;font-weight:700">${jour(N.d)}</div><div class="cap">prochain prélèvement, ${N.q}</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:1.5rem">${eu0(N.m)}</b>${o.ab>0?`<div class="abn" style="margin-top:0">dont ${eur(o.ab/12)} d'abonnement</div>`:""}</div></div>`:`<div>Calendrier terminé. Ajoutez le nouveau dans ${lk}.</div>`;
  h+=`<div class="mbar"><i style="width:${done/L.length*100}%;background:rgb(${Z.col})"></i></div><div class="cap">${done} prélèvement${done>1?"s":""} passé${done>1?"s":""} sur ${L.length}${N?`, reste ${eu0(left)}`:""}${M.fac?`. Facture vers le ${jour(M.fac,true)}`:""}.</div>`;
@@ -2055,7 +2060,7 @@ function renderMens(k,S){const Z=MZ[k],card=$(k+"-mcard"),hm_=$("ov-"+k+"mens"),
  if(k==="gz"&&!gP())v=`<span class="mu">Indiquez le prix du kWh dans ${lk} pour comparer avec votre consommation.</span>`;
  else if(o.an==null)v=`<span class="mu">Pas encore assez de données pour comparer avec votre consommation.</span>`;
  else{const mo=M.fac?MOL(M.fac.slice(0,7)).replace(/^d'|^de /,"")+" "+M.fac.slice(0,4):"",m0=o.rows[0]&&o.ms&&o.rows[0][0]!=="Année"&&!/^Depuis/.test(o.rows[0][0])?o.rows[0]:null,w=new Date().getMonth(),n=L.length;
-  if(m0){const c=Math.round(m0[1]),p=Math.round(m0[2]);v=!o.cp?`<b>Pas de mensualité ce mois-ci</b><div class="cap" style="margin-top:3px">Environ ${eur(c,0)} consommés, abonnement compris.</div>`:`<b>Ce mois-ci : ${c<=p*1.02?"vous êtes dans le budget":`≈ ${eur(c-p,0)} au-dessus de la mensualité`}</b><div class="cap" style="margin-top:3px">Environ ${eur(c,0)} consommés, abonnement compris, pour ${eur(p,0)} prévus.${c>p*1.02&&(w>9||w<4)?" C'est courant en hiver : l'été compense.":""}</div>`;}
+  if(m0){const c=Math.round(m0[1]),p=Math.round(m0[2]);v=!o.cp?`<b>Pas de mensualité ce mois-ci</b><div class="cap" style="margin-top:3px">Environ ${eur(c,0)} consommés${o.j0?` depuis le ${jour(dayKey(o.deb))}`:""}, abonnement compris.</div>`:`<b>Ce mois-ci : ${c<=p*1.02?"vous êtes dans le budget":`≈ ${eur(c-p,0)} au-dessus de la mensualité`}</b><div class="cap" style="margin-top:3px">Environ ${eur(c,0)} consommés${o.j0?` du ${jour(dayKey(o.deb))} à la fin du mois`:""}, abonnement compris, pour ${eur(p,0)} prévus.${c>p*1.02&&(w>9||w<4)?" C'est courant en hiver : l'été compense.":""}</div>`;}
   const an=Math.round(o.an),pa=Math.round(o.anp),d=an-pa,z=Math.abs(d)<10,nt=[];let big,rows;
   $(k+"-ftitle").textContent=o.exact?"Prochaine facture, "+mo:`Mensualités sur ${o.mois===12?"un an":o.mois+" mois"}`;
   if(o.exact){big=z?"≈ 0 €":`≈ ${eur(Math.abs(d),0)} ${d>0?"à payer":"remboursés"}`;
@@ -2077,8 +2082,8 @@ function renderMens(k,S){const Z=MZ[k],card=$(k+"-mcard"),hm_=$("ov-"+k+"mens"),
  $(k+"-mch").hidden=!o.ms;if(!o.ms||view!==Z.v)return;
  const ms=o.ms,ln=LIGHT.matches?"rgba(17,21,27,.7)":"rgba(232,236,241,.75)",op=barOpts("e",{cb:{title:i=>i.length?ms[i[0].dataIndex].t:"",label:i=>i.dataset.type==="line"?` Mensualité : ${eu0(i.parsed.y)}`:` ${ms[i.dataIndex].cur?"Fin de mois estimée":ms[i.dataIndex].est?"Estimé":"Consommé"} : ${eur(i.parsed.y,0)}`}});
  op.scales.x.ticks.maxTicksLimit=12;op.scales.x.ticks.font={size:10};op.scales.x.ticks.autoSkip=false;op.scales.x.ticks.callback=(_,i)=>ms[i]&&ms[i].l.slice(0,1).toUpperCase();
- mk(`c-${k}mens`,{type:"bar",data:{labels:ms.map(m=>m.l),datasets:[{label:Z.nom,data:ms.map(m=>m.e),backgroundColor:ms.map(m=>`rgba(${Z.col},${m.est?.42:1})`),borderRadius:4,maxBarThickness:22,stack:"a"},{type:"line",label:"Mensualité",data:ms.map(m=>m.p),borderColor:ln,borderWidth:2,borderDash:[5,3],pointRadius:0,stack:"m",order:-1}]},options:op});
- $(`lg-${k}mens`).innerHTML=(ms.some(m=>!m.est)?`<span><span class="dot" style="background:rgb(${Z.col})"></span>${k==="el"?"Mesuré":"Relevé"}</span>`:"")+(ms.some(m=>m.est)?`<span><span class="dot" style="background:rgba(${Z.col},.42)"></span>Estimé</span>`:"")+`<span>┄ mensualité</span>`;}
+ mk(`c-${k}mens`,{type:"bar",data:{labels:ms.map(m=>m.l),datasets:[{label:Z.nom,data:ms.map(m=>m.e),backgroundColor:ms.map(m=>`rgba(${Z.col},${m.est?.42:1})`),borderRadius:4,maxBarThickness:22,stack:"a"},{type:"line",label:"Mensualité",data:ms.map(m=>m.p),showLine:false,pointStyle:"line",pointRadius:Math.min(13,150/ms.length),pointHoverRadius:Math.min(13,150/ms.length),pointBorderWidth:2.5,pointHoverBorderWidth:2.5,borderColor:ln,pointBorderColor:ln,pointHoverBorderColor:ln,stack:"m",order:-1}]},options:op});
+ $(`lg-${k}mens`).innerHTML=(ms.some(m=>!m.est)?`<span><span class="dot" style="background:rgb(${Z.col})"></span>${k==="el"?"Mesuré":"Relevé"}</span>`:"")+(ms.some(m=>m.est)?`<span><span class="dot" style="background:rgba(${Z.col},.42)"></span>Estimé</span>`:"")+`<span>━ mensualité</span>`;}
 // formulaire des réglages, identique pour les deux énergies
 function mensHtml(k){return `<div class="h2">Mensualités</div>
  <div class="hint">Recopiez le calendrier de paiement de votre fournisseur : une ligne par prélèvement, avec la date et le montant. Il est enregistré dans votre base InfluxDB, avec les autres réglages.</div>
@@ -2089,14 +2094,14 @@ function mensHtml(k){return `<div class="h2">Mensualités</div>
  <div class="lbl" style="margin:10px 0 0">Si l'app se trompe de période (facultatif)</div>
  <div class="f2"><div class="fg"><label for="${k}-md">Début de la période facturée</label><input id="${k}-md" type="date"></div>
  <div class="fg"><label for="${k}-mp">Déjà payé avant ce calendrier (€)</label><input id="${k}-mp" inputmode="decimal" placeholder="0 si rien"></div></div>
- <div class="hint">Sans date de début, l'app compte un an avant la facture. Le montant déjà payé est la somme des mensualités prélevées entre ce début et la première ligne du calendrier.</div>
+ <div class="hint">Sans date de début, l'app part de la fin de la dernière facture à part, ou d'un an avant la facture. Le montant déjà payé est la somme des mensualités prélevées entre ce début et la première ligne du calendrier.</div>
  <div class="lbl" style="margin:14px 0 0">Factures à part (facultatif)</div>
- <div class="fg"><label for="${k}-mx">Une facture par ligne : date de prélèvement, montant, libellé</label><textarea id="${k}-mx" rows="3" placeholder="31/12/2026 120,50 € Régularisation ancien fournisseur"></textarea></div>
+ <div class="fg"><label for="${k}-mx">Une facture par ligne : date de prélèvement, montant, libellé</label><textarea id="${k}-mx" rows="3" placeholder="31/12/2026 120,50 € Ancien fournisseur, 17/10 au 13/12"></textarea></div>
  <div class="hint" id="${k}-mxh"></div>
- <div class="hint">Par exemple la facture finale d'un ancien fournisseur. Elle est affichée avec sa date, mais ne change ni vos coûts ni la prochaine facture : sa consommation est déjà dans vos relevés.</div>`;}
+ <div class="hint">Par exemple la facture finale d'un ancien fournisseur. Écrivez sa période dans le libellé, comme « 17/10 au 13/12 » : cette consommation est déjà facturée, et vos mensualités ne sont comparées qu'à celle d'après. Le montant n'est pas ajouté à vos coûts, puisque cette consommation est déjà dans vos relevés.</div>`;}
 function mensForm(k){const M=MZ[k].get(),L=M.l||[],f=x=>$(k+"-"+x),set=(x,v)=>{if(document.activeElement!==f(x))f(x).value=v;},n=v=>v!=null?String(v).replace(".",","):"";
  if(!f("ml")._bad)set("ml",L.map(([d,m])=>`${d.split("-").reverse().join("/")} ${nf(m,2)} €`).join("\n"));
- set("mf",M.fac||"");set("md",M.deb||"");set("mp",n(M.paye));if(!f("mx")._bad){set("mx",(M.x||[]).map(([d,m,t])=>`${d.split("-").reverse().join("/")} ${nf(m,2)} €${t?" "+t:""}`).join("\n"));f("mxh").innerHTML=(M.x||[]).length?`<span class="gn">✓ ${M.x.length} facture${M.x.length>1?"s":""}, ${eur(M.x.reduce((n,x)=>n+x[1],0))}.</span>`:"";}set("mr",n(M.reg));
+ set("mf",M.fac||"");set("md",M.deb||"");set("mp",n(M.paye));if(!f("mx")._bad){set("mx",(M.x||[]).map(([d,m,t])=>`${d.split("-").reverse().join("/")} ${nf(m,2)} €${t?" "+t:""}`).join("\n"));f("mxh").innerHTML=(M.x||[]).length?`<span class="gn">✓ ${M.x.length} facture${M.x.length>1?"s":""}, ${eur(M.x.reduce((n,x)=>n+x[1],0))}.</span>${(p=>p.length?` Période déjà facturée : ${p.map(x=>`du ${jour(x.a)} au ${jour(x.b,true)}`).join(", ")}.${!M.deb&&mensDeb(M)?` Vos mensualités sont comparées à votre consommation à partir du <b>${jour(mensDeb(M),true)}</b>.`:""}`:"")(M.x.map(mensXPer).filter(Boolean))}`:"";}set("mr",n(M.reg));
  if(!f("ml")._bad)f("mlh").innerHTML=L.length?`<span class="gn">✓ ${L.length} prélèvement${L.length>1?"s":""}, ${eur(L.reduce((n,x)=>n+x[1],0))} au total.</span>`:"";}
 function mensInit(k){document.querySelector(`[data-mens="${k}"]`).innerHTML=mensHtml(k);const f=x=>$(k+"-"+x),put=o=>{MZ[k].put({...MZ[k].get(),...o});mensForm(k);if(k==="gz")renderGaz();toast("Enregistré ✓");},num=v=>{v=v.trim().replace(/[−–]/g,"-").replace(/^-\s+/,"-");return v===""?null:gzNum(v);};
  document.querySelector(`[data-mens="${k}"]`).addEventListener("change",e=>{e.stopPropagation();const T=e.target,v=T.value;
