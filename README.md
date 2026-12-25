@@ -99,6 +99,10 @@ Les réglages, le cache des données et les relevés de gaz restent sur l'appare
 
 Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé hebdomadaire publié par Boncourant sur [data.gouv.fr](https://www.data.gouv.fr/datasets/6b01ea35f8ef12cde1145907), Licence Ouverte 2.0.
 
+## Mensualités et factures
+
+Dans la carte « Mensualités » de l'électricité et du gaz, « + Prélèvement » ajoute une mensualité ou une facture à part (régularisation, ancien fournisseur). Le calendrier complet peut aussi se coller dans les réglages. Une facture à part avec sa période fixe le début de la période suivante : cette consommation n'est pas comptée deux fois. Pour le gaz, le relevé du compteur peut être saisi en même temps ; en électricité, l'index vient du Linky.
+
 ## Prix du gaz
 
 `gaz.json` contient le prix repère mensuel du gaz (logement chauffé au gaz, zone GRDF). La même tâche GitHub le met à jour. Il sert à l'historique, à la comparaison avec votre prix, à la proposition du nouveau prix chaque mois et aux offres calculées à partir du prix repère. Il n'existe pas de liste publique et réutilisable des offres de gaz : les autres offres se saisissent à la main, avec leur date.
