@@ -17,7 +17,7 @@ La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 | Onglet | Contenu |
 |---|---|
 | **Accueil** | Coût du jour toutes énergies (électricité mesurée, gaz estimé), électricité comparée à l'habitude (moyenne 7 jours) ou à hier, puissance en direct et prochaines heures creuses, fin de mois estimée (électricité + gaz), hier, recharge du soir, gaz sur 12 mois, couleur Tempo (contrat Tempo uniquement). |
-| **Électricité** | Une page (24 h, 7 jours, 30 jours, 12 mois) : total, comparaison, graphique, part d'heures creuses et seuil de rentabilité, mensualités comparées à la consommation ; détail, puissance, mois et année, compteur à déplier. Puis **Habitudes et veille** (journée et semaine types, talon, saisons, puissance souscrite) et **Tarifs et économies** (comparateur d'options, pistes, gestes). |
+| **Électricité** | Une page (24 h, 7 jours, 30 jours, 12 mois) : total, comparaison, graphique, part d'heures creuses et seuil de rentabilité, mensualités comparées à la consommation ; détail, puissance, mois et année, compteur à déplier. Puis **Habitudes et veille** (journée et semaine types, talon, saisons, puissance souscrite) et **Tarifs et économies** (comparateur d'options, offres du marché, pistes, gestes). |
 | **Gaz** | 12 derniers mois comparés à l'année précédente (€ ou kWh), dernier relevé et saisie, mensualités comparées à la consommation (mois, à ce jour, année, facture annuelle estimée), prix du kWh face au prix repère. À déplier : comparatif d'offres, tous les mois avec températures et événements, année par année, prix depuis 2020, relevés et statistiques. |
 | **Tesla** | Recharge de ce soir (créneau, coût, abonnement suffisant ou non), trajets sur 7 jours, 30 jours ou 12 mois. Avec un module Bluetooth (M5Stack NanoC6) : batterie, charge en cours, journal des recharges, pneus, et boutons trappe / pistolet / charge par Home Assistant. À déplier : coût annuel, autonomie par nuit, meilleure option, puissance souscrite. |
 | **⚙︎ Réglages** | Rubriques Électricité, Gaz, Véhicule électrique, Serveur et données, Assistant IA, À propos. |
@@ -83,3 +83,9 @@ Les plages sont **détectées automatiquement** une fois par jour : à partir du
 ## Données enregistrées sur l'appareil
 
 Les réglages, le cache des données et les relevés de gaz restent sur l'appareil (`localStorage`). Chaque adresse et chaque appareil a les siens : Safari et l'icône de l'écran d'accueil ne les partagent pas. Pour le gaz, les boutons « Copier mes données » et « Coller des données » permettent de les transférer.
+
+## Offres d'électricité
+
+`offres.json` contient les offres d'électricité des particuliers (réseau Enedis, prix TTC). Une tâche GitHub (`.github/workflows/offres.yml`) le met à jour chaque semaine ; l'accueil affiche un message quand une offre coûte au moins 10 € de moins par an que la vôtre. La comparaison se fait sur votre appareil : aucune donnée de consommation n'est envoyée.
+
+Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé hebdomadaire publié par Boncourant sur [data.gouv.fr](https://www.data.gouv.fr/datasets/6b01ea35f8ef12cde1145907), Licence Ouverte 2.0.

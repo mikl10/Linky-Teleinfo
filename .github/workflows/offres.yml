@@ -1,0 +1,24 @@
+name: Offres d'électricité
+# Relevé publié le vendredi : lecture le samedi, puis le lundi par sécurité.
+on:
+  schedule:
+    - cron: "17 5 * * 6,1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: offres
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/maj_offres.py
+      - name: Enregistrer si les prix ont changé
+        run: |
+          git add offres.json
+          git diff --cached --quiet && { echo "Aucun changement"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Offres d'électricité : relevé de la semaine"
+          git push
