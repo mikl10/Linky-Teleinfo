@@ -19,7 +19,7 @@ La version installée s'affiche dans **⚙︎ Réglages → À propos**.
 | **Accueil** | Coût du jour toutes énergies (électricité mesurée, gaz estimé), électricité comparée à l'habitude (moyenne 7 jours) ou à hier, puissance en direct et prochaines heures creuses, fin de mois estimée (électricité + gaz), hier, recharge du soir, gaz sur 12 mois, couleur Tempo (contrat Tempo uniquement). |
 | **Électricité** | Coût (24 h, 7 jours, 30 jours, 12 mois), abonnement compris, puis mensualités, prochaine facture expliquée ligne par ligne, **Prix et offres**, part d'heures creuses et seuil de rentabilité ; détail, puissance, mois et année, compteur à déplier. **Habitudes et économies** : journée et semaine types, veille, saisons, puissance souscrite, pistes, gestes. |
 | **Gaz** | Même ordre : 12 derniers mois comparés à l'année précédente (€ ou kWh), mensualités, prochaine facture, **Prix et offres**, dernier relevé et saisie. À déplier : tous les mois avec températures et événements, année par année, relevés et statistiques. |
-| **Prix et offres** | La même page pour les deux énergies : mon offre et son écart avec le tarif réglementé ou le prix repère, offres classées selon votre consommation (toutes ou à prix fixe), ajout de vos propres offres. En plus, comparaison des options pour l'électricité et prix depuis 2020 pour le gaz. |
+| **Prix et offres** | La même page pour les deux énergies : mon offre et son écart avec le tarif réglementé ou le prix repère, mes prix par date, offres classées selon votre consommation (toutes ou à prix fixe), ajout de vos propres offres. En plus, comparaison des options pour l'électricité et prix depuis 2020 pour le gaz. |
 | **Tesla** | Recharge de ce soir (créneau, coût, abonnement suffisant ou non), trajets sur 7 jours, 30 jours ou 12 mois. Avec un module Bluetooth (M5Stack NanoC6) : batterie, charge en cours, journal des recharges, pneus, et boutons trappe / pistolet / charge par Home Assistant. À déplier : coût annuel, autonomie par nuit, meilleure option, puissance souscrite. |
 | **⚙︎ Réglages** | Rubriques Électricité, Gaz, Véhicule électrique, Serveur et données, Assistant IA, À propos. |
 
@@ -71,11 +71,19 @@ Côté Tasmota, la fréquence d'envoi se règle avec `TelePeriod`, par exemple `
 
 ## Prix
 
-Par défaut, la page utilise le **tarif réglementé EDF TTC au 1er août 2026**, pour les kWh et les abonnements de 3 à 36 kVA. La puissance souscrite est lue sur le compteur.
+Par défaut, la page utilise le **tarif réglementé EDF TTC**, pour les kWh et les abonnements de 3 à 36 kVA. La puissance souscrite est lue sur le compteur.
 
 La **remise** (par exemple −10 % chez TotalEnergies) s'applique au prix **hors taxes** du kWh. L'accise de 30,62 €/MWh et la TVA de 20 % ne sont pas remisées : −10 % HT fait environ −8 % TTC. La remise ne concerne que l'offre actuelle ; les autres options du comparateur sont au tarif plein. Tous les montants affichés sont TTC.
 
-Mettez à jour la constante `TRV` (et `ACCISE`) dans `index.html` à chaque évolution du tarif, en général le 1er février et le 1er août.
+**Prix par date.** Chaque consommation est comptée au prix en vigueur ce jour-là. La liste se trouve dans « Prix et offres » › « Mes prix », pour l'électricité comme pour le gaz :
+
+- quand le tarif réglementé change, ou le prix repère pour un contrat de gaz qui le suit, l'accueil propose le nouveau prix avec son effet sur l'année : « Valider » ou « Ne pas prendre en compte » (un prix refusé peut être repris plus tard) ;
+- un prix se saisit aussi à la main, avec sa date de début et, si besoin, sa date de fin ;
+- chaque prix se modifie et se supprime.
+
+`trv.json` contient les grilles du tarif réglementé par date d'effet (Base, Heures creuses, Tempo, abonnements). La tâche GitHub le met à jour avec les données de la CRE, publiées parfois quelques semaines après le changement. Sans ce fichier, la page utilise la grille du 1er août 2026 (`TRV0` dans `index.html`).
+
+Source : [Commission de régulation de l'énergie](https://www.cre.fr/), historique des tarifs réglementés de vente d'électricité, résidentiel.
 
 ## Heures creuses
 
@@ -93,6 +101,6 @@ Source : comparateur d'offres du Médiateur national de l'énergie (energie-info
 
 ## Prix du gaz
 
-`gaz.json` contient le prix repère mensuel du gaz (logement chauffé au gaz, zone GRDF). La même tâche GitHub le met à jour. Il sert à l'historique, à la comparaison avec votre prix et aux offres calculées à partir du prix repère. Il n'existe pas de liste publique et réutilisable des offres de gaz : les autres offres se saisissent à la main, avec leur date.
+`gaz.json` contient le prix repère mensuel du gaz (logement chauffé au gaz, zone GRDF). La même tâche GitHub le met à jour. Il sert à l'historique, à la comparaison avec votre prix, à la proposition du nouveau prix chaque mois et aux offres calculées à partir du prix repère. Il n'existe pas de liste publique et réutilisable des offres de gaz : les autres offres se saisissent à la main, avec leur date.
 
 Source : [Commission de régulation de l'énergie](https://www.cre.fr/documents/open-data/construction-du-prix-repere-de-vente-de-gaz-de-la-cre.html).
